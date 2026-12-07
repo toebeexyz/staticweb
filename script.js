@@ -17,20 +17,20 @@ const FIRST_DIGIT_PARITY = [
 
 const products = [
   {
-    id: 'bananas', name: 'Bananas', emoji: '🍌', itemCode: '61480', defaultWeight: 300, pieceWeight: 100, singular: 'banana', plural: 'bananas',
-    presets: [['1 banana', 100], ['2 bananas', 200], ['3 bananas', 300], ['500 g', 500], ['1 kg', 1000]],
+    id: 'bananas', name: 'Bananas', emoji: '🍌', itemCode: '61480', defaultWeight: 390, pieceWeight: 130, pricePerKg: '0.90', singular: 'banana', plural: 'bananas',
+    presets: [['1 banana', 130], ['2 bananas', 260], ['3 bananas', 390], ['4 bananas', 520], ['5 bananas', 650]],
   },
   {
-    id: 'potatoes', name: 'Baking potatoes', emoji: '🥔', itemCode: '62410', defaultWeight: 500, pieceWeight: 250, singular: 'potato', plural: 'potatoes',
-    presets: [['1 potato', 250], ['2 potatoes', 500], ['3 potatoes', 750], ['900 g', 900], ['1 kg', 1000]],
+    id: 'potatoes', name: 'Baking potatoes', emoji: '🥔', itemCode: '62410', defaultWeight: 650, pieceWeight: 325, pricePerKg: '0.90', singular: 'potato', plural: 'potatoes',
+    presets: [['1 potato', 325], ['2 potatoes', 650], ['3 potatoes', 975], ['4 potatoes', 1300], ['5 potatoes', 1625]],
   },
   {
-    id: 'carrots', name: 'Carrots', emoji: '🥕', itemCode: '67730', defaultWeight: 300, pieceWeight: 100, singular: 'carrot', plural: 'carrots',
-    presets: [['1 carrot', 100], ['2 carrots', 200], ['3 carrots', 300], ['500 g', 500], ['1 kg', 1000]],
+    id: 'carrots', name: 'Carrots', emoji: '🥕', itemCode: '67730', defaultWeight: 390, pieceWeight: 130, pricePerKg: '0.75', singular: 'carrot', plural: 'carrots',
+    presets: [['1 carrot', 130], ['2 carrots', 260], ['3 carrots', 390], ['4 carrots', 520], ['5 carrots', 650]],
   },
   {
-    id: 'broccoli', name: 'Loose broccoli', emoji: '🥦', itemCode: '68280', defaultWeight: 300, pieceWeight: 300, singular: 'head of broccoli', plural: 'heads of broccoli',
-    presets: [['1 head', 300], ['2 heads', 600], ['3 heads', 900], ['500 g', 500], ['1 kg', 1000]],
+    id: 'broccoli', name: 'Loose broccoli', emoji: '🥦', itemCode: '68280', defaultWeight: 390, pieceWeight: 390, pricePerKg: '2.39', singular: 'head of broccoli', plural: 'heads of broccoli',
+    presets: [['1 head', 390], ['2 heads', 780], ['3 heads', 1170]],
   },
 ];
 
@@ -40,6 +40,7 @@ const prefixInput = document.querySelector('#px');
 const itemInput = document.querySelector('#ic');
 const encodingInput = document.querySelector('#en');
 const pricePerKgInput = document.querySelector('#pk');
+const priceTotal = document.querySelector('#tot');
 const priceSetting = document.querySelector('#pr');
 const productsContainer = document.querySelector('#pd');
 const presetsContainer = document.querySelector('#ps');
@@ -186,6 +187,7 @@ function selectProduct(product) {
   selectedProduct = product;
   selectedProductLabel.textContent = product.name;
   itemInput.value = product.itemCode;
+  pricePerKgInput.value = product.pricePerKg;
   renderProducts();
   renderPresets();
   updateWeight(product.defaultWeight);
@@ -295,6 +297,7 @@ function updateBarcode() {
   const prefix = prefixInput.value.trim();
   const itemCode = itemInput.value.trim();
   const weight = Number(weightNumber.value);
+  updatePriceTotal(weight);
   if (Number.isFinite(weight) && weight > 0) {
     const quantity = weight / selectedProduct.pieceWeight;
     const roundedQuantity = Number(quantity.toFixed(1));
@@ -312,8 +315,8 @@ function updateBarcode() {
     return;
   }
 
-  if (!Number.isInteger(weight) || weight < 50 || weight > 1000 || weight % 10 !== 0) {
-    setInvalid('Enter a weight from 50 to 1,000 g in 10 g steps');
+  if (!Number.isInteger(weight) || weight < 50) {
+    setInvalid('Enter a whole weight of at least 50 g');
     return;
   }
 
@@ -323,7 +326,7 @@ function updateBarcode() {
   } else if (encodingInput.value === 'price') {
     const pricePerKg = Number(pricePerKgInput.value);
     if (!Number.isFinite(pricePerKg) || pricePerKg <= 0) {
-      setInvalid('Enter a price per kg');
+      setInvalid('Enter a price per kg in Format options');
       return;
     }
     encodedValue = Math.round((weight / 1000) * pricePerKg * 100);
@@ -354,10 +357,19 @@ function updateBarcode() {
   });
 }
 
+function updatePriceTotal(weight = Number(weightNumber.value)) {
+  const price = Number(pricePerKgInput.value);
+  priceTotal.textContent = Number.isFinite(weight) && Number.isFinite(price) && price > 0
+    ? `Estimated price: £${(weight * price / 1000).toFixed(2)}`
+    : 'Estimated price: —';
+}
+
 function updateWeight(value) {
   weightSlider.value = value;
   weightNumber.value = value;
-  const progress = ((Number(value) - Number(weightSlider.min)) / (Number(weightSlider.max) - Number(weightSlider.min))) * 100;
+  const sliderValue = Math.min(Number(weightSlider.max), Math.max(Number(weightSlider.min), Number(value)));
+  weightSlider.value = sliderValue;
+  const progress = ((sliderValue - Number(weightSlider.min)) / (Number(weightSlider.max) - Number(weightSlider.min))) * 100;
   weightSlider.style.setProperty('--range-progress', `${progress}%`);
   updateBarcode();
 }
@@ -378,10 +390,12 @@ weightNumber.addEventListener('input', () => {
 prefixInput.addEventListener('input', updateBarcode);
 itemInput.addEventListener('input', updateBarcode);
 encodingInput.addEventListener('change', () => {
-  priceSetting.hidden = encodingInput.value !== 'price';
   updateBarcode();
 });
-pricePerKgInput.addEventListener('input', updateBarcode);
+pricePerKgInput.addEventListener('input', () => {
+  updatePriceTotal();
+  updateBarcode();
+});
 
 slotName.addEventListener('input', updateSlot);
 slotCode.addEventListener('input', updateSlot);
@@ -416,7 +430,7 @@ downloadButton.addEventListener('click', () => {
 renderProducts();
 renderPresets();
 showSlot();
-priceSetting.hidden = encodingInput.value !== 'price';
+pricePerKgInput.value = selectedProduct.pricePerKg;
 updateWeight(weightNumber.value);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
