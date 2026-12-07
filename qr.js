@@ -1,12 +1,15 @@
-const qrText = document.querySelector('#qr-content');
-const qrLength = document.querySelector('#qr-length');
 const qrSvg = document.querySelector('#qr-code');
 const qrStatus = document.querySelector('#qr-status');
 const qrDownload = document.querySelector('#qr-download');
 const qrSavePng = document.querySelector('#qr-save-png');
 const qrShare = document.querySelector('#qr-share');
-const qrDownloadMode = document.querySelector('#qr-download-mode');
-const qrLinkPreview = document.querySelector('#qr-link-preview');
+const clubcardPrefix = document.querySelector('#clubcard-prefix');
+const staffCardToggle = document.querySelector('#staff-card-toggle');
+const clubcardParts = [...document.querySelectorAll('.clubcard-part')];
+const shareQrOverlay = document.querySelector('#share-qr-overlay');
+const shareLinkSvg = document.querySelector('#share-link-qr');
+const shareQrPayload = document.querySelector('#share-qr-payload');
+const closeShareQr = document.querySelector('#close-share-qr');
 let qrPngPromise = Promise.resolve(null);
 
 const QR_DATA_CODEWORDS = [19, 34, 55, 80, 108];
@@ -174,23 +177,34 @@ function makeQrMatrix(bytes, version) {
   return matrix;
 }
 
-function renderQr(matrix, value, targetSvg = qrSvg) {
+function renderQr(matrix, value, targetSvg = qrSvg, showClubcardLabel = false) {
   const quiet = 4;
   const size = matrix.length;
   const dimension = size + quiet * 2;
+  const topCaption = showClubcardLabel ? 10 : 0;
+  const bottomCaption = showClubcardLabel ? 10 : 0;
+  const height = dimension + topCaption + bottomCaption;
   const svgNs = 'http://www.w3.org/2000/svg';
   targetSvg.replaceChildren();
-  targetSvg.setAttribute('viewBox', `0 0 ${dimension} ${dimension}`);
+  targetSvg.setAttribute('viewBox', `0 0 ${dimension} ${height}`);
   targetSvg.setAttribute('width', dimension);
-  targetSvg.setAttribute('height', dimension);
+  targetSvg.setAttribute('height', height);
   targetSvg.setAttribute('shape-rendering', 'crispEdges');
   targetSvg.setAttribute('aria-label', `QR code for ${value}`);
 
   const background = document.createElementNS(svgNs, 'rect');
   background.setAttribute('width', dimension);
-  background.setAttribute('height', dimension);
+  background.setAttribute('height', height);
   background.setAttribute('fill', '#fff');
   targetSvg.append(background);
+
+  const qrGroup = document.createElementNS(svgNs, 'g');
+  if (topCaption) qrGroup.setAttribute('transform', `translate(0 ${topCaption})`);
+  const qrBackground = document.createElementNS(svgNs, 'rect');
+  qrBackground.setAttribute('width', dimension);
+  qrBackground.setAttribute('height', dimension);
+  qrBackground.setAttribute('fill', '#fff');
+  qrGroup.append(qrBackground);
 
   let pathData = '';
   matrix.forEach((row, y) => {
@@ -201,26 +215,60 @@ function renderQr(matrix, value, targetSvg = qrSvg) {
   const path = document.createElementNS(svgNs, 'path');
   path.setAttribute('d', pathData);
   path.setAttribute('fill', '#111');
-  targetSvg.append(path);
+  qrGroup.append(path);
+  targetSvg.append(qrGroup);
+
+  if (showClubcardLabel) {
+    const label = document.createElementNS(svgNs, 'text');
+    label.setAttribute('x', dimension / 2);
+    label.setAttribute('y', 7.2);
+    label.setAttribute('text-anchor', 'middle');
+    label.setAttribute('fill', '#111');
+    label.setAttribute('font-family', 'Arial, sans-serif');
+    label.setAttribute('font-size', '3.3');
+    label.textContent = '(Clubcard)';
+    targetSvg.append(label);
+
+    const number = document.createElementNS(svgNs, 'text');
+    number.setAttribute('x', dimension / 2);
+    number.setAttribute('y', topCaption + dimension + 7.5);
+    number.setAttribute('text-anchor', 'middle');
+    number.setAttribute('fill', '#111');
+    number.setAttribute('font-family', 'monospace');
+    number.setAttribute('font-size', '2.2');
+    number.setAttribute('letter-spacing', '0.08');
+    number.textContent = `${value.slice(0, 6)} ${value.slice(6, 10)} ${value.slice(10, 14)} ${value.slice(14)}`;
+    targetSvg.append(number);
+  }
+}
+
+function clubcardNumber() {
+  const prefix = staffCardToggle.checked ? '634002' : '634004';
+  clubcardPrefix.textContent = prefix;
+  const groups = clubcardParts.map((input) => input.value);
+  return groups.every((group) => /^\d{4}$/.test(group)) ? prefix + groups.join('') : '';
 }
 
 function updateQr() {
-  const value = qrText.value;
-  const downloadLink = new URL('/download.html', 'https://toebee.xyz');
-  downloadLink.searchParams.set('text', value);
-  const payload = qrDownloadMode.checked ? downloadLink.href : value;
-  const payloadBytes = [...new TextEncoder().encode(payload)];
-  qrLength.textContent = String(payloadBytes.length);
-  qrLinkPreview.hidden = !qrDownloadMode.checked;
-  qrLinkPreview.textContent = qrDownloadMode.checked ? downloadLink.href : '';
+  const value = clubcardNumber();
+  if (!value) {
+    qrSvg.replaceChildren();
+    qrPngPromise = Promise.resolve(null);
+    qrStatus.textContent = 'Enter all three 4-digit groups';
+    qrStatus.classList.remove('invalid');
+    qrDownload.disabled = true;
+    qrSavePng.disabled = true;
+    qrShare.disabled = true;
+    return;
+  }
+
+  const payloadBytes = [...new TextEncoder().encode(value)];
   const version = QR_DATA_CODEWORDS.findIndex((capacity) => payloadBytes.length <= (capacity - 2));
 
   if (version === -1) {
     qrSvg.replaceChildren();
     qrPngPromise = Promise.resolve(null);
-    qrStatus.textContent = qrDownloadMode.checked
-      ? 'This content makes the download link too long for a QR code.'
-      : 'Text is too long for this QR code.';
+    qrStatus.textContent = 'Clubcard number is too long for a QR code.';
     qrStatus.classList.add('invalid');
     qrDownload.disabled = true;
     qrSavePng.disabled = true;
@@ -229,9 +277,9 @@ function updateQr() {
   }
 
   const selectedVersion = version + 1;
-  renderQr(makeQrMatrix(payloadBytes, selectedVersion), payload);
+  renderQr(makeQrMatrix(payloadBytes, selectedVersion), value, qrSvg, true);
   qrPngPromise = qrSvgToPng(qrSvg).catch(() => null);
-  qrStatus.textContent = `QR code · version ${selectedVersion}`;
+  qrStatus.textContent = 'Clubcard QR ready';
   qrStatus.classList.remove('invalid');
   qrDownload.disabled = false;
   qrSavePng.disabled = false;
@@ -244,7 +292,7 @@ function saveQrSvg() {
   const url = URL.createObjectURL(file);
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'qr-code.svg';
+  link.download = 'clubcard-qr.svg';
   link.click();
   URL.revokeObjectURL(url);
 }
@@ -262,11 +310,12 @@ async function qrSvgToPng(svg) {
       image.src = svgUrl;
     });
 
-    const dimension = Number(svg.getAttribute('width'));
+    const width = Number(svg.getAttribute('width'));
+    const height = Number(svg.getAttribute('height'));
     const canvas = document.createElement('canvas');
     const scale = 16;
-    canvas.width = dimension * scale;
-    canvas.height = dimension * scale;
+    canvas.width = width * scale;
+    canvas.height = height * scale;
     const context = canvas.getContext('2d');
     context.imageSmoothingEnabled = false;
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
@@ -296,39 +345,76 @@ async function saveQrPngFile() {
   }
 }
 
-async function shareQrImage() {
-  try {
-    const png = await qrPngPromise;
-    if (!png) throw new Error('PNG creation failed');
-    const file = new File([png], 'clubcard-qr.png', { type: 'image/png' });
-    if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: 'Clubcard QR code' });
-    } else {
-      const url = URL.createObjectURL(png);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = file.name;
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      qrStatus.textContent = 'PNG saved. Share it from your photos or files.';
-    }
-  } catch (error) {
-    if (error.name !== 'AbortError') {
-      qrStatus.textContent = 'Could not share the PNG. Try Save PNG instead.';
-      qrStatus.classList.add('invalid');
-    }
+function shareQrImage() {
+  const value = clubcardNumber();
+  if (!value) return;
+
+  const downloadUrl = new URL('https://toebee.xyz/download.html');
+  downloadUrl.hash = value;
+  const payload = downloadUrl.href;
+  const payloadBytes = [...new TextEncoder().encode(payload)];
+  const version = QR_DATA_CODEWORDS.findIndex((capacity) => payloadBytes.length <= capacity - 2);
+
+  if (version === -1) {
+    qrStatus.textContent = 'Could not make a sharing QR code.';
+    qrStatus.classList.add('invalid');
+    return;
   }
+
+  renderQr(makeQrMatrix(payloadBytes, version + 1), payload, shareLinkSvg);
+  shareQrPayload.textContent = payload;
+  shareQrOverlay.hidden = false;
+  closeShareQr.focus();
+}
+
+function hideShareQr() {
+  shareQrOverlay.hidden = true;
+  qrShare.focus();
 }
 
 function initQrGenerator() {
-  qrText.addEventListener('input', updateQr);
-  qrDownloadMode.addEventListener('change', updateQr);
+  clubcardParts.forEach((input, index) => {
+    input.addEventListener('input', () => {
+      input.value = input.value.replace(/\D/g, '').slice(0, 4);
+      updateQr();
+      if (input.value.length === 4 && index < clubcardParts.length - 1) {
+        clubcardParts[index + 1].focus();
+      }
+    });
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Backspace' && input.value === '' && index > 0) {
+        clubcardParts[index - 1].focus();
+      }
+    });
+    input.addEventListener('paste', (event) => {
+      const pasted = event.clipboardData.getData('text').replace(/\D/g, '');
+      if (pasted.length < 12) return;
+      event.preventDefault();
+      if (pasted.length >= 18) {
+        if (pasted.startsWith('634002')) staffCardToggle.checked = true;
+        if (pasted.startsWith('634004')) staffCardToggle.checked = false;
+      }
+      const groups = pasted.slice(-12);
+      clubcardParts.forEach((part, partIndex) => {
+        part.value = groups.slice(partIndex * 4, (partIndex + 1) * 4);
+      });
+      updateQr();
+    });
+  });
+  staffCardToggle.addEventListener('change', updateQr);
   qrDownload.addEventListener('click', saveQrSvg);
   qrSavePng.addEventListener('click', saveQrPngFile);
   qrShare.addEventListener('click', shareQrImage);
+  closeShareQr.addEventListener('click', hideShareQr);
+  shareQrOverlay.addEventListener('click', (event) => {
+    if (event.target === shareQrOverlay) hideShareQr();
+  });
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !shareQrOverlay.hidden) hideShareQr();
+  });
   window.updateQrGenerator = updateQr;
   updateQr();
 }
 
 window.QRCodeGenerator = { makeQrMatrix, renderQr, svgToPng: qrSvgToPng };
-if (qrText && qrLength && qrSvg && qrStatus && qrDownload && qrDownloadMode && qrSavePng && qrShare) initQrGenerator();
+if (clubcardPrefix && staffCardToggle && clubcardParts.length === 3 && qrSvg && qrStatus && qrDownload && qrSavePng && qrShare && shareQrOverlay && shareLinkSvg && shareQrPayload && closeShareQr) initQrGenerator();

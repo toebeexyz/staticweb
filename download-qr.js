@@ -1,5 +1,6 @@
 const downloadParams = new URLSearchParams(window.location.search);
-const downloadText = downloadParams.get('text');
+const downloadFragment = window.location.hash.slice(1);
+const downloadText = downloadFragment || downloadParams.get('text');
 const downloadSvg = document.querySelector('#download-qr');
 const downloadContent = document.querySelector('#download-content');
 const downloadMessage = document.querySelector('#download-message');
@@ -14,7 +15,7 @@ function prepareDownloadQr() {
     return;
   }
 
-  downloadContent.textContent = downloadText;
+  downloadContent.textContent = `${downloadText.slice(0, 6)} ${downloadText.slice(6, 10)} ${downloadText.slice(10, 14)} ${downloadText.slice(14)}`;
   const bytes = [...new TextEncoder().encode(downloadText)];
   const capacityIndex = [19, 34, 55, 80, 108].findIndex((capacity) => bytes.length <= capacity - 2);
   if (capacityIndex === -1) {
@@ -25,7 +26,7 @@ function prepareDownloadQr() {
   }
 
   const matrix = window.QRCodeGenerator.makeQrMatrix(bytes, capacityIndex + 1);
-  window.QRCodeGenerator.renderQr(matrix, downloadText, downloadSvg);
+  window.QRCodeGenerator.renderQr(matrix, downloadText, downloadSvg, true);
   downloadMessage.textContent = 'Ready';
 }
 
@@ -39,11 +40,12 @@ function downloadPng() {
   const image = new Image();
 
   image.onload = () => {
-    const moduleCount = Number(downloadSvg.getAttribute('width'));
+    const width = Number(downloadSvg.getAttribute('width'));
+    const height = Number(downloadSvg.getAttribute('height'));
     const scale = 16;
     const canvas = document.createElement('canvas');
-    canvas.width = moduleCount * scale;
-    canvas.height = moduleCount * scale;
+    canvas.width = width * scale;
+    canvas.height = height * scale;
     const context = canvas.getContext('2d');
     context.imageSmoothingEnabled = false;
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
@@ -57,7 +59,7 @@ function downloadPng() {
       const pngUrl = URL.createObjectURL(pngFile);
       const link = document.createElement('a');
       link.href = pngUrl;
-      link.download = 'qr-code.png';
+      link.download = 'clubcard-qr.png';
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(pngUrl), 1000);
     }, 'image/png');

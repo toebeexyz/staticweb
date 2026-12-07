@@ -5,23 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#20211f" />
     <meta name="description" content="Create variable-weight produce EAN-13 barcodes." />
-    <title>Tools</title>
+    <title>Tobi'sTools</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
     <main class="app-shell">
       <header class="topbar">
-        <a class="brand" href="#">Tools</a>
+        <a class="brand" href="#">toebee.xyz</a>
       </header>
 
       <section class="workspace" aria-labelledby="page-title">
         <div class="intro">
-          <h1 id="page-title">Tools</h1>
+          <h1 id="page-title">Tobi's Tools</h1>
         </div>
 
         <nav class="tool-tabs" role="tablist" aria-label="Tools">
-          <button id="tab-barcode" class="tool-tab active" type="button" role="tab" aria-selected="true" aria-controls="barcode-module" data-module="barcode-module">Produce barcode</button>
-          <button id="tab-qr" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="qr-module" data-module="qr-module">QR code</button>
+          <button id="tab-barcode" class="tool-tab active" type="button" role="tab" aria-selected="true" aria-controls="barcode-module" data-module="barcode-module">Produce Barcodes</button>
+          <button id="tab-qr" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="qr-module" data-module="qr-module">Clubcard Generator</button>
         </nav>
 
         <section id="barcode-module" class="tool-module" role="tabpanel" aria-labelledby="tab-barcode">
@@ -79,14 +79,17 @@
         </section>
 
         <section id="qr-module" class="tool-module" role="tabpanel" aria-labelledby="tab-qr" hidden>
-          <div class="module-heading"><h2>QR code generator</h2><p>Enter text or a link.</p></div>
+          <div class="module-heading"><h2>Clubcard QR</h2><p>Enter the number on the card.</p></div>
           <div class="studio-grid">
             <section class="controls card" aria-label="QR code settings">
-              <label class="qr-label" for="qr-content">Text or URL</label>
-              <textarea id="qr-content" rows="6" spellcheck="false">https://example.com</textarea>
-              <label class="qr-download-option"><input id="qr-download-mode" type="checkbox" /> Make a link QR that downloads this QR</label>
-              <p id="qr-link-preview" class="qr-link-preview" hidden></p>
-              <p class="qr-limit"><span id="qr-length">19</span> / 106 QR bytes</p>
+              <p class="qr-label">Clubcard number</p>
+              <div class="clubcard-entry" role="group" aria-label="Clubcard number: prefix and three digit groups">
+                <span id="clubcard-prefix" class="clubcard-prefix">634004</span>
+                <input class="clubcard-part" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" aria-label="Clubcard digits 1 of 3" autocomplete="off" />
+                <input class="clubcard-part" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" aria-label="Clubcard digits 2 of 3" autocomplete="off" />
+                <input class="clubcard-part" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" aria-label="Clubcard digits 3 of 3" autocomplete="off" />
+              </div>
+              <label class="staff-toggle"><input id="staff-card-toggle" type="checkbox" /> Staff discount card</label>
             </section>
             <section class="preview card" aria-labelledby="qr-preview-title">
               <h2 id="qr-preview-title">Your QR code</h2>
@@ -100,6 +103,16 @@
             </section>
           </div>
         </section>
+
+        <div id="share-qr-overlay" class="share-qr-overlay" hidden>
+          <section class="share-qr-dialog" role="dialog" aria-modal="true" aria-labelledby="share-qr-title">
+            <button id="close-share-qr" class="share-qr-close" type="button" aria-label="Close">×</button>
+            <h2 id="share-qr-title">Scan to get this image</h2>
+            <p>Scan with the other phone, open the link, then tap Download image.</p>
+            <div class="qr-stage share-link-stage"><svg id="share-link-qr" role="img" aria-label="Link to download the Clubcard QR image"></svg></div>
+            <p id="share-qr-payload" class="share-qr-payload" aria-live="polite"></p>
+          </section>
+        </div>
       </section>
     </main>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
