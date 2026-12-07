@@ -1,4 +1,4 @@
-const CACHE = 'toebee-tools-v3';
+const CACHE = 'toebee-tools-v10';
 const FILES = [
   '/',
   '/index.html',
@@ -11,6 +11,8 @@ const FILES = [
   '/assets/tesco-modern-custom-700-normal.woff2',
   '/assets/app-192.png',
   '/assets/app-512.png',
+  '/assets/GateKeeperCartKeyUnlock78.wav',
+  '/assets/GateKeeperCartKeyLock78.wav',
 ];
 
 self.addEventListener('install', (event) => {

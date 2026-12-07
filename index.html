@@ -1,3 +1,332 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#00539f"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="/assets/app-192.png"><meta name="description" content="Create variable-weight produce EAN-13 barcodes."><title>Tobi'sTools</title><link rel="stylesheet" href="styles.css"></head><body><main class="as"><header class="tp"><a class="br" href="#">toebee.xyz</a></header><section class="ws" aria-labelledby="pt"><div class="in"><h1 id="pt">Tobi's Tools</h1></div><nav class="tts" role="tablist" aria-label="Tools"><button id="tb" class="tt ac" type="button" role="tab" aria-selected="true" aria-controls="bm" data-module="bm">Produce Barcodes</button><button id="tq" class="tt" type="button" role="tab" aria-selected="false" aria-controls="qm" data-module="qm">Clubcard Generator</button><button id="ts" class="tt" type="button" role="tab" aria-selected="false" aria-controls="cm" data-module="cm">Scratchcards</button></nav><section id="bm" class="tm" role="tabpanel" aria-labelledby="tb"><div class="mh"><h2>Produce barcode</h2><p>Choose an item and weight.</p></div><div class="sg"><section class="ct cd" aria-label="Barcode settings"><div id="pd" class="prd" role="group" aria-label="Choose a product"></div><h2 id="sp" class="sel">Bananas</h2><label id="pr" class="px" for="pk">Price per kg (£)
-                  <input id="pk" type="number" min="0.01" max="999.99" step="0.01" value="" placeholder="Enter current £/kg" inputmode="decimal"></label><div id="ps" class="prs" role="group" aria-label="Weight presets"></div><div class="wb"><div class="wh"><label for="wt">Weight</label><span class="wn">50 g – 1 kg</span></div><div class="wr"><input id="wt" name="weight" type="range" min="50" max="1000" step="10" value="300"><label class="nw" for="wn"><input id="wn" type="number" min="50" step="1" value="300" inputmode="numeric"><span>g</span></label></div><div class="rl"><span>50 g</span><span>1,000 g</span></div><p id="we" class="we" aria-live="polite"></p></div><details class="ad"><summary>Format options</summary><div class="af"><label for="px">Prefix <input id="px" inputmode="numeric" maxlength="2" value="02" autocomplete="off"></label><label for="ic">Item code <input id="ic" inputmode="numeric" maxlength="5" value="61480" autocomplete="off"></label><label class="ef" for="en">Encoded digits
-                  <select id="en"><option value="price">Price from £/kg (UK 02 till)</option><option value="grams">Raw grams (scanner dependent)</option><option value="tens">Raw 10 g units (scanner dependent)</option></select></label></div></details></section><section class="pv cd" aria-labelledby="pv"><h2 id="pv">Your barcode</h2><div class="bs"><svg id="bc" role="img" aria-label="EAN-13 barcode for 300 grams"></svg></div><p id="bd" class="bd" aria-live="polite">0 261480 00300 7</p><p id="tot" class="pt">Estimated price: £0.27</p><div id="bs" class="ss"></div><div class="pa"><button id="dw" class="bt se" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.75v9m0 0 3.4-3.4M10 11.75l-3.4-3.4M3.5 14v2.25c0 .7.55 1.25 1.25 1.25h10.5c.7 0 1.25-.55 1.25-1.25V14"></svg>Save SVG</button><button id="co" class="bt pi" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="6.25" y="6.25" width="10" height="11" rx="1.5"/><path d="M13.75 6V4.75c0-.69-.56-1.25-1.25-1.25h-8c-.69 0-1.25.56-1.25 1.25v9c0 .69.56 1.25 1.25 1.25h2.5"/></svg><span>Copy number</span></button></div></section></div></section><section id="qm" class="tm" role="tabpanel" aria-labelledby="tq" hidden><div class="mh"><h2>Clubcard QR</h2><p>Enter the number on the card.</p></div><div class="sg"><section class="ct cd" aria-label="QR code settings"><p class="ql">Clubcard number</p><div class="ce" role="group" aria-label="Clubcard number: prefix and three digit groups"><span id="cp" class="cp">634004</span><input class="cpt" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" aria-label="Clubcard digits 1 of 3" autocomplete="off"><input class="cpt" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" aria-label="Clubcard digits 2 of 3" autocomplete="off"><input class="cpt" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" aria-label="Clubcard digits 3 of 3" autocomplete="off"></div><label class="st"><input id="st" type="checkbox"> Staff discount card</label></section><section class="pv cd" aria-labelledby="qt"><h2 id="qt">Your QR code</h2><div class="qs"><svg id="qc" role="img" aria-label="QR code preview"></svg></div><p id="qst" class="ss"></p><div class="pa"><button id="qs" class="bt pi" type="button">Share image</button><button id="qp" class="bt se" type="button">Save PNG</button><button id="qd" class="bt se" type="button">Save SVG</button></div></section></div></section><section id="cm" class="tm" role="tabpanel" aria-labelledby="ts" hidden><div class="mh"><h2>Scratchcard barcodes</h2><p>Enter each product name and barcode once; changes save on this device. Use Next to cycle through 20 positions.</p></div><div class="sg"><section class="ct cd" aria-label="Scratchcard barcode details"><div class="af"><label for="sn">Product name<input id="sn" maxlength="40" autocomplete="off"></label><label for="sb">Barcode number<input id="sb" inputmode="numeric" pattern="[0-9]*" maxlength="13" autocomplete="off"></label></div><span id="po">Position 1 of 20</span><button id="nx" class="bt pi" type="button">Next position</button></section><section class="pv cd" aria-labelledby="nh"><h2 id="nh">Barcode to scan</h2><div class="bs"><svg id="sv" role="img" aria-label="Scratchcard barcode"></svg></div><p id="nu" class="bd"></p><p id="ss" class="ss" role="status" aria-live="polite"></p></section></div><table id="tbl"><thead><tr><th>Position</th><th>Name</th><th>Barcode</th></tr></thead><tbody id="tbd"></tbody></table></section><div id="so" class="so" hidden><section class="sd" role="dialog" aria-modal="true" aria-labelledby="sqt"><button id="cs" class="sc" type="button" aria-label="Close">×</button><h2 id="sqt">Tesco Clubcard</h2><p>Scan this code with the other phone, then download the card image.</p><div class="qs sls"><svg id="slq" role="img" aria-label="Link to download the Clubcard QR image"></svg></div><p id="sqp" class="sqp" aria-live="polite"></p></section></div></section></main><div id="to" class="to" role="status" aria-live="polite"></div><script src="script.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#00539f">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/app-192.png">
+    <meta name="description" content="Create variable-weight produce EAN-13 barcodes.">
+    <title>
+      Tobi's Tools
+    </title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="as">
+      <section class="ws" aria-labelledby="pt">
+        <div class="in">
+          <h1 id="pt">
+            Tobi's Tools
+          </h1>
+        </div>
+        <nav class="tts" role="tablist" aria-label="Tools">
+          <button id="tb" class="tt ac" type="button" role="tab" aria-selected="true" aria-controls="bm" data-module="bm">
+            Produce Barcodes
+          </button>
+          <button id="tq" class="tt" type="button" role="tab" aria-selected="false" aria-controls="qm" data-module="qm">
+            Clubcard Generator
+          </button>
+          <button id="ts" class="tt" type="button" role="tab" aria-selected="false" aria-controls="cm" data-module="cm">
+            Scratchcards
+          </button>
+          <button id="tm" class="tt" type="button" role="tab" aria-selected="false" aria-controls="au" data-module="au">
+            Trolley Unlocker
+          </button>
+        </nav>
+        <section id="bm" class="tm" role="tabpanel" aria-labelledby="tb">
+          <div class="mh">
+            <h2>
+              Produce barcode
+            </h2>
+            <p>
+              Choose an item and weight.
+            </p>
+          </div>
+          <div class="sg">
+            <section class="ct cd" aria-label="Barcode settings">
+              <div id="pd" class="prd" role="group" aria-label="Choose a product">
+              </div>
+              <h2 id="sp" class="sel">
+                Bananas
+              </h2>
+              <label id="pr" class="px" for="pk">
+                Price per kg (£)
+                <input id="pk" type="number" min="0.01" max="999.99" step="0.01" value="" placeholder="Enter current £/kg" inputmode="decimal">
+              </label>
+              <div id="ps" class="prs" role="group" aria-label="Weight presets">
+              </div>
+              <div class="wb">
+                <div class="wh">
+                  <label for="wt">
+                    Weight
+                  </label>
+                  <span class="wn">
+                    50 g – 1 kg
+                  </span>
+                </div>
+                <div class="wr">
+                  <input id="wt" name="weight" type="range" min="50" max="1000" step="10" value="300">
+                  <label class="nw" for="wn">
+                    <input id="wn" type="number" min="50" step="1" value="300" inputmode="numeric">
+                    <span>
+                      g
+                    </span>
+                  </label>
+                </div>
+                <div class="rl">
+                  <span>
+                    50 g
+                  </span>
+                  <span>
+                    1,000 g
+                  </span>
+                </div>
+                <p id="we" class="we" aria-live="polite">
+                </p>
+              </div>
+              <details class="ad">
+                <summary>
+                  Format options
+                </summary>
+                <div class="af">
+                  <label for="px">
+                    Prefix
+                    <input id="px" inputmode="numeric" maxlength="2" value="02" autocomplete="off">
+                  </label>
+                  <label for="ic">
+                    Item code
+                    <input id="ic" inputmode="numeric" maxlength="5" value="61480" autocomplete="off">
+                  </label>
+                  <label class="ef" for="en">
+                    Encoded digits
+                    <select id="en">
+                      <option value="price">
+                        Price from £/kg (UK 02 till)
+                      </option>
+                      <option value="grams">
+                        Raw grams (scanner dependent)
+                      </option>
+                      <option value="tens">
+                        Raw 10 g units (scanner dependent)
+                      </option>
+                    </select>
+                  </label>
+                </div>
+              </details>
+            </section>
+            <section class="pv cd" aria-labelledby="pv">
+              <h2 id="pv">
+                Your barcode
+              </h2>
+              <div class="bs">
+                <svg id="bc" role="img" aria-label="EAN-13 barcode for 300 grams">
+                </svg>
+              </div>
+              <p id="bd" class="bd" aria-live="polite">
+                0 261480 00300 7
+              </p>
+              <p id="tot" class="pt">
+                Estimated price: £0.27
+              </p>
+              <div id="bs" class="ss">
+              </div>
+              <div class="pa">
+                <button id="dw" class="bt se" type="button">
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <path d="M10 2.75v9m0 0 3.4-3.4M10 11.75l-3.4-3.4M3.5 14v2.25c0 .7.55 1.25 1.25 1.25h10.5c.7 0 1.25-.55 1.25-1.25V14">
+                    </svg>
+                    Save SVG
+                  </button>
+                  <button id="co" class="bt pi" type="button">
+                    <svg viewBox="0 0 20 20" aria-hidden="true">
+                      <rect x="6.25" y="6.25" width="10" height="11" rx="1.5"/>
+                      <path d="M13.75 6V4.75c0-.69-.56-1.25-1.25-1.25h-8c-.69 0-1.25.56-1.25 1.25v9c0 .69.56 1.25 1.25 1.25h2.5"/>
+                    </svg>
+                    <span>
+                      Copy number
+                    </span>
+                  </button>
+                </div>
+              </section>
+            </div>
+          </section>
+          <section id="qm" class="tm" role="tabpanel" aria-labelledby="tq" hidden>
+            <div class="mh">
+              <h2>
+                Clubcard QR
+              </h2>
+              <p>
+                Enter the number on the card.
+              </p>
+            </div>
+            <div class="sg">
+              <section class="ct cd" aria-label="QR code settings">
+                <p class="ql">
+                  Clubcard number
+                </p>
+                <div class="ce" role="group" aria-label="Clubcard number: prefix and three digit groups">
+                  <span id="cp" class="cp">
+                    634004
+                  </span>
+                  <input class="cpt" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" aria-label="Clubcard digits 1 of 3" autocomplete="off">
+                  <input class="cpt" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" aria-label="Clubcard digits 2 of 3" autocomplete="off">
+                  <input class="cpt" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" aria-label="Clubcard digits 3 of 3" autocomplete="off">
+                </div>
+                <label class="st">
+                  <input id="st" type="checkbox">
+                  Staff discount card
+                </label>
+              </section>
+              <section class="pv cd" aria-labelledby="qt">
+                <h2 id="qt">
+                  Your QR code
+                </h2>
+                <div class="qs">
+                  <svg id="qc" role="img" aria-label="QR code preview">
+                  </svg>
+                </div>
+                <p id="qst" class="ss">
+                </p>
+                <div class="pa">
+                  <button id="qs" class="bt pi" type="button">
+                    Share image
+                  </button>
+                  <button id="qp" class="bt se" type="button">
+                    Save PNG
+                  </button>
+                  <button id="qd" class="bt se" type="button">
+                    Save SVG
+                  </button>
+                </div>
+              </section>
+            </div>
+          </section>
+          <section id="cm" class="tm" role="tabpanel" aria-labelledby="ts" hidden>
+            <div class="mh">
+              <h2>
+                Scratchcard barcodes
+              </h2>
+              <p>
+                Enter each product name and barcode once; changes save on this device. Use Next to cycle through 20 positions.
+              </p>
+            </div>
+            <div class="sg">
+              <section class="ct cd" aria-label="Scratchcard barcode details">
+                <div class="af">
+                  <label for="sn">
+                    Product name
+                    <input id="sn" maxlength="40" autocomplete="off">
+                  </label>
+                  <label for="sb">
+                    Barcode number
+                    <input id="sb" inputmode="numeric" pattern="[0-9]*" maxlength="13" autocomplete="off">
+                  </label>
+                </div>
+                <span id="po">
+                  Position 1 of 20
+                </span>
+                <button id="nx" class="bt pi" type="button">
+                  Next position
+                </button>
+              </section>
+              <section class="pv cd" aria-labelledby="nh">
+                <h2 id="nh">
+                  Barcode to scan
+                </h2>
+                <div class="bs">
+                  <svg id="sv" role="img" aria-label="Scratchcard barcode">
+                  </svg>
+                </div>
+                <p id="nu" class="bd">
+                </p>
+                <p id="ss" class="ss" role="status" aria-live="polite">
+                </p>
+              </section>
+            </div>
+            <table id="tbl">
+              <thead>
+                <tr>
+                  <th>
+                    Position
+                  </th>
+                  <th>
+                    Name
+                  </th>
+                  <th>
+                    Barcode
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="tbd">
+              </tbody>
+            </table>
+          </section>
+          <section id="au" class="tm" role="tabpanel" aria-labelledby="tm" hidden>
+            <div class="mh">
+              <h2>
+                Trolley Unlocker
+              </h2>
+              <p>
+                Use the sound controls as needed.
+              </p>
+            </div>
+            <section class="ct cd au">
+              <p class="aw">
+                <b>
+                  Set phone volume to full
+                </b>
+                and aim the phone speaker at the trolley wheel. Do not play through external speakers or headphones; high volume may cause hearing damage.
+              </p>
+              <div class="pa">
+                <button id="ul" class="bt pi" type="button">
+                  Unlock
+                </button>
+                <button id="lk" class="bt se" type="button">
+                  Lock
+                </button>
+              </div>
+              <img class="tdi" src="assets/f523bff3-7305-43d6-927f-e3c6e32da364.png" width="1536" height="1024" alt="Diagram showing how to aim the phone speaker at the trolley wheel lock from about 5 to 10 centimetres away." loading="lazy" decoding="async">
+              <p id="as" class="ss" role="status" aria-live="polite">
+              </p>
+              <audio id="ua" preload="none" src="assets/GateKeeperCartKeyUnlock78.wav">
+              </audio>
+              <audio id="la" preload="none" src="assets/GateKeeperCartKeyLock78.wav">
+              </audio>
+            </section>
+          </section>
+          <div id="so" class="so" hidden>
+            <section class="sd" role="dialog" aria-modal="true" aria-labelledby="sqt">
+              <button id="cs" class="sc" type="button" aria-label="Close">
+                ×
+              </button>
+              <h2 id="sqt">
+                Tesco Clubcard
+              </h2>
+              <p>
+                Scan this code with the other phone, then download the card image.
+              </p>
+              <div class="qs sls">
+                <svg id="slq" role="img" aria-label="Link to download the Clubcard QR image">
+                </svg>
+              </div>
+              <p id="sqp" class="sqp" aria-live="polite">
+              </p>
+            </section>
+          </div>
+        </section>
+      </main>
+          <div id="tw" class="tw" role="alertdialog" aria-modal="true" aria-labelledby="twx" aria-describedby="twn" hidden>
+            <section class="twd">
+              <h2 id="twx">Volume Warning! Loud.</h2>
+              <p id="twn">Aim towards trolley wheel.</p>
+              <output id="tct" class="tct" aria-live="assertive">2</output>
+              <button id="tca" class="bt se" type="button">Cancel</button>
+            </section>
+          </div>
+          <div id="to" class="to" role="status" aria-live="polite">
+      </div>
+      <script src="script.js">
+      </script>
+    </body>
+  </html>

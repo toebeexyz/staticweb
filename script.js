@@ -52,6 +52,12 @@ const statusDisplay = document.querySelector('#bs');
 const copyButton = document.querySelector('#co');
 const downloadButton = document.querySelector('#dw');
 const toast = document.querySelector('#to');
+const trolleyStatus = document.querySelector('#as');
+const unlockAudio = document.querySelector('#ua');
+const lockAudio = document.querySelector('#la');
+const trolleyWarning = document.querySelector('#tw');
+const trolleyCountdown = document.querySelector('#tct');
+const trolleyCancel = document.querySelector('#tca');
 let activeNumber = '';
 let toastTimer;
 let selectedProduct = products[0];
@@ -396,6 +402,97 @@ pricePerKgInput.addEventListener('input', () => {
   updatePriceTotal();
   updateBarcode();
 });
+
+async function playTrolleySound(audio, label) {
+  unlockAudio.pause();
+  lockAudio.pause();
+  unlockAudio.currentTime = 0;
+  lockAudio.currentTime = 0;
+  try {
+    await audio.play();
+    trolleyStatus.textContent = `${label} Transmitting...`;
+    return true;
+  } catch {
+    trolleyStatus.textContent = `Could not play ${label.toLowerCase()} sound. The WAV file may be missing or invalid.`;
+    return false;
+  }
+}
+
+let trolleyCountdownTimer;
+let queuedTrolleySound;
+let trolleyReturnFocus;
+let trolleyIsPlaying = false;
+
+function finishTrolleyPlayback(message) {
+  trolleyIsPlaying = false;
+  trolleyWarning.hidden = true;
+  trolleyCancel.textContent = 'Cancel';
+  trolleyReturnFocus?.focus();
+  if (message) trolleyStatus.textContent = message;
+}
+
+function cancelTrolleyCountdown() {
+  window.clearInterval(trolleyCountdownTimer);
+  trolleyCountdownTimer = undefined;
+  queuedTrolleySound = undefined;
+  finishTrolleyPlayback('Audio cancelled');
+}
+
+function startTrolleyCountdown(audio, label, button) {
+  window.clearInterval(trolleyCountdownTimer);
+  queuedTrolleySound = { audio, label };
+  trolleyReturnFocus = button;
+  let seconds = 2;
+  trolleyCountdown.textContent = seconds;
+  trolleyCancel.textContent = 'Cancel';
+  trolleyWarning.hidden = false;
+  trolleyCancel.focus();
+  trolleyCountdownTimer = window.setInterval(() => {
+    seconds -= 1;
+    if (seconds > 0) {
+      trolleyCountdown.textContent = seconds;
+      return;
+    }
+    window.clearInterval(trolleyCountdownTimer);
+    trolleyCountdownTimer = undefined;
+    const sound = queuedTrolleySound;
+    queuedTrolleySound = undefined;
+    if (sound) {
+      trolleyIsPlaying = true;
+      trolleyCountdown.textContent = 'Transmitting…';
+      trolleyCancel.textContent = 'Stop audio';
+      playTrolleySound(sound.audio, sound.label).then((played) => {
+        if (!played) finishTrolleyPlayback();
+      });
+    }
+  }, 1000);
+}
+
+function stopTrolleyPlayback() {
+  unlockAudio.pause();
+  lockAudio.pause();
+  unlockAudio.currentTime = 0;
+  lockAudio.currentTime = 0;
+  window.clearInterval(trolleyCountdownTimer);
+  trolleyCountdownTimer = undefined;
+  queuedTrolleySound = undefined;
+  finishTrolleyPlayback('Audio stopped');
+}
+
+document.querySelector('#ul').addEventListener('click', (event) => startTrolleyCountdown(unlockAudio, 'Unlock', event.currentTarget));
+document.querySelector('#lk').addEventListener('click', (event) => startTrolleyCountdown(lockAudio, 'Lock', event.currentTarget));
+document.querySelector('#tca').addEventListener('click', () => {
+  if (trolleyIsPlaying) stopTrolleyPlayback();
+  else cancelTrolleyCountdown();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !trolleyWarning.hidden) {
+    if (trolleyIsPlaying) stopTrolleyPlayback();
+    else cancelTrolleyCountdown();
+  }
+});
+unlockAudio.addEventListener('ended', () => finishTrolleyPlayback('Unlock sound finished'));
+lockAudio.addEventListener('ended', () => finishTrolleyPlayback('Lock sound finished'));
 
 slotName.addEventListener('input', updateSlot);
 slotCode.addEventListener('input', updateSlot);
