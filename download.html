@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#222222" />
+    <title>Download QR image · toebee.xyz</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar"><a class="brand" href="/">toebee.xyz</a></header>
+      <section class="workspace download-workspace">
+        <div class="intro">
+          <h1>QR code image</h1>
+          <p class="subtitle">Save this image to your phone.</p>
+        </div>
+        <section class="download-card card" aria-label="QR code image">
+          <div class="qr-stage download-qr-stage">
+            <svg id="download-qr" role="img" aria-label="QR code image"></svg>
+          </div>
+          <p id="download-content" class="download-content"></p>
+          <p id="download-message" class="scan-status"></p>
+          <button id="download-png" class="button primary" type="button">Download image</button>
+        </section>
+      </section>
+    </main>
+    <script src="qr.js"></script>
+    <script src="download-qr.js"></script>
+  </body>
+</html>

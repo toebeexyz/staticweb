@@ -1,265 +1,333 @@
-const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
+const EAN_L = [
+  '0001101', '0011001', '0010011', '0111101', '0100011',
+  '0110001', '0101111', '0111011', '0110111', '0001011',
+];
+const EAN_G = [
+  '0100111', '0110011', '0011011', '0100001', '0011101',
+  '0111001', '0000101', '0010001', '0001001', '0010111',
+];
+const EAN_R = [
+  '1110010', '1100110', '1101100', '1000010', '1011100',
+  '1001110', '1010000', '1000100', '1001000', '1110100',
+];
+const FIRST_DIGIT_PARITY = [
+  'LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG',
+  'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL',
+];
 
-const state = {
-  started: false,
-  gameOver: false,
-  score: 0,
-  best: 0,
-  birdX: 124,
-  birdY: 240,
-  birdSize: 20,
-  birdVel: 0,
-  gravity: 0.42,
-  flapBoost: -7.6,
-  spawnTimer: 0,
-  lastTime: 0,
-  pipes: [],
-};
+const products = [
+  {
+    id: 'bananas', name: 'Bananas', emoji: '🍌', itemCode: '61480', defaultWeight: 300, pieceWeight: 100, singular: 'banana', plural: 'bananas',
+    presets: [['1 banana', 100], ['3 bananas', 300], ['5 bananas', 500], ['1 kg', 1000], ['2 kg', 2000]],
+  },
+  {
+    id: 'potatoes', name: 'Baking potatoes', emoji: '🥔', itemCode: '62410', defaultWeight: 500, pieceWeight: 250, singular: 'potato', plural: 'potatoes',
+    presets: [['250 g', 250], ['500 g', 500], ['1 kg', 1000], ['2 kg', 2000], ['5 kg', 5000]],
+  },
+  {
+    id: 'carrots', name: 'Carrots', emoji: '🥕', itemCode: '67730', defaultWeight: 500, pieceWeight: 100, singular: 'carrot', plural: 'carrots',
+    presets: [['100 g', 100], ['250 g', 250], ['500 g', 500], ['1 kg', 1000], ['2 kg', 2000]],
+  },
+  {
+    id: 'broccoli', name: 'Loose broccoli', emoji: '🥦', itemCode: '68280', defaultWeight: 300, pieceWeight: 300, singular: 'head of broccoli', plural: 'heads of broccoli',
+    presets: [['100 g', 100], ['250 g', 250], ['500 g', 500], ['750 g', 750], ['1 kg', 1000]],
+  },
+];
 
-function reset() {
-  state.started = false;
-  state.gameOver = false;
-  state.score = 0;
-  state.birdY = canvas.height / 2;
-  state.birdVel = 0;
-  state.spawnTimer = 0;
-  state.pipes = [];
-}
+const weightSlider = document.querySelector('#weight');
+const weightNumber = document.querySelector('#weight-number');
+const prefixInput = document.querySelector('#prefix');
+const itemInput = document.querySelector('#item-code');
+const encodingInput = document.querySelector('#encoding');
+const pricePerKgInput = document.querySelector('#price-per-kg');
+const priceSetting = document.querySelector('#price-setting');
+const productsContainer = document.querySelector('#products');
+const presetsContainer = document.querySelector('#presets');
+const selectedProductLabel = document.querySelector('#selected-product');
+const weightEquivalent = document.querySelector('#weight-equivalent');
+const barcodeSvg = document.querySelector('#barcode');
+const digitDisplay = document.querySelector('#barcode-digits');
+const statusDisplay = document.querySelector('#barcode-status');
+const copyButton = document.querySelector('#copy');
+const downloadButton = document.querySelector('#download');
+const toast = document.querySelector('#toast');
+let activeNumber = '';
+let toastTimer;
+let selectedProduct = products[0];
 
-function addPipe() {
-  const gap = 150;
-  const minTop = 55;
-  const maxTop = canvas.height - gap - 80;
-  const topHeight = minTop + Math.random() * (maxTop - minTop);
-  const width = 60;
+document.querySelectorAll('.tool-tab').forEach((tab) => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tool-tab').forEach((otherTab) => {
+      const selected = otherTab === tab;
+      otherTab.classList.toggle('active', selected);
+      otherTab.setAttribute('aria-selected', String(selected));
+    });
+    document.querySelectorAll('.tool-module').forEach((module) => {
+      module.hidden = module.id !== tab.dataset.module;
+    });
+  });
+});
 
-  state.pipes.push({
-    x: canvas.width + 10,
-    width,
-    topHeight,
-    gap,
-    scored: false,
+function renderProducts() {
+  productsContainer.replaceChildren();
+  products.forEach((product) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'product-choice';
+    button.dataset.product = product.id;
+    button.setAttribute('aria-pressed', String(product.id === selectedProduct.id));
+
+    const emoji = document.createElement('span');
+    emoji.className = 'product-emoji';
+    emoji.setAttribute('aria-hidden', 'true');
+    emoji.textContent = product.emoji;
+    const name = document.createElement('span');
+    name.textContent = product.name;
+    button.append(emoji, name);
+    button.addEventListener('click', () => selectProduct(product));
+    productsContainer.append(button);
   });
 }
 
-function flap() {
-  if (state.gameOver) {
-    reset();
+function renderPresets() {
+  presetsContainer.replaceChildren();
+  selectedProduct.presets.forEach(([label, weight]) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'preset';
+    button.dataset.weight = String(weight);
+    button.setAttribute('aria-pressed', 'false');
+    button.textContent = label;
+    button.addEventListener('click', () => updateWeight(weight));
+    presetsContainer.append(button);
+  });
+}
+
+function selectProduct(product) {
+  selectedProduct = product;
+  selectedProductLabel.textContent = product.name;
+  itemInput.value = product.itemCode;
+  renderProducts();
+  renderPresets();
+  updateWeight(product.defaultWeight);
+}
+
+function checkDigit(firstTwelve) {
+  const total = [...firstTwelve].reduce((sum, digit, index) => {
+    return sum + Number(digit) * (index % 2 === 0 ? 1 : 3);
+  }, 0);
+  return String((10 - (total % 10)) % 10);
+}
+
+function encodeEan13(value) {
+  let bits = '101';
+  const parity = FIRST_DIGIT_PARITY[Number(value[0])];
+
+  for (let index = 1; index <= 6; index += 1) {
+    const digit = Number(value[index]);
+    bits += parity[index - 1] === 'L' ? EAN_L[digit] : EAN_G[digit];
   }
 
-  if (!state.started) {
-    state.started = true;
+  bits += '01010';
+
+  for (let index = 7; index <= 12; index += 1) {
+    bits += EAN_R[Number(value[index])];
   }
 
-  state.birdVel = state.flapBoost;
+  return `${bits}101`;
 }
 
-function hitPipe(pipe) {
-  const birdLeft = state.birdX;
-  const birdRight = state.birdX + state.birdSize;
-  const birdTop = state.birdY;
-  const birdBottom = state.birdY + state.birdSize;
-
-  const overlapX = birdRight > pipe.x && birdLeft < pipe.x + pipe.width;
-  const hitTop = birdTop < pipe.topHeight;
-  const hitBottom = birdBottom > pipe.topHeight + pipe.gap;
-
-  return overlapX && (hitTop || hitBottom);
+function svgElement(name, attributes = {}) {
+  const element = document.createElementNS('http://www.w3.org/2000/svg', name);
+  for (const [key, value] of Object.entries(attributes)) {
+    element.setAttribute(key, String(value));
+  }
+  return element;
 }
 
-function endGame() {
-  state.gameOver = true;
-  state.best = Math.max(state.best, state.score);
+function drawBarcode(value) {
+  const bits = encodeEan13(value);
+  const moduleWidth = 2.5;
+  const quiet = 12 * moduleWidth;
+  const barTop = 10;
+  const normalHeight = 92;
+  const guardHeight = 101;
+  const barcodeWidth = bits.length * moduleWidth;
+  const width = barcodeWidth + quiet * 2;
+  const height = 134;
+
+  barcodeSvg.replaceChildren();
+  barcodeSvg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  barcodeSvg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  barcodeSvg.setAttribute('aria-label', `EAN-13 barcode ${value}`);
+  barcodeSvg.setAttribute('width', width);
+  barcodeSvg.setAttribute('height', height);
+  barcodeSvg.append(svgElement('rect', { width, height, fill: '#ffffff' }));
+
+  for (let index = 0; index < bits.length; index += 1) {
+    if (bits[index] !== '1') continue;
+    const isGuard = index < 3 || (index >= 45 && index < 50) || index >= 92;
+    barcodeSvg.append(svgElement('rect', {
+      x: quiet + index * moduleWidth,
+      y: barTop,
+      width: moduleWidth,
+      height: isGuard ? guardHeight : normalHeight,
+      fill: '#151515',
+    }));
+  }
+
+  const labels = [
+    { text: value[0], x: quiet - 3, anchor: 'end' },
+    { text: value.slice(1, 7), x: quiet + 3 + 21 * moduleWidth, anchor: 'middle' },
+    { text: value.slice(7), x: quiet + 50 * moduleWidth + 21 * moduleWidth, anchor: 'middle' },
+  ];
+
+  for (const label of labels) {
+    const text = svgElement('text', {
+      x: label.x,
+      y: 128,
+      'text-anchor': label.anchor,
+      fill: '#171717',
+      'font-family': 'Arial, sans-serif',
+      'font-size': 15,
+      'letter-spacing': 1.1,
+    });
+    text.textContent = label.text;
+    barcodeSvg.append(text);
+  }
 }
 
-function update(delta) {
-  if (!state.started || state.gameOver) {
+function formatDigits(value) {
+  return `${value[0]} ${value.slice(1, 7)} ${value.slice(7, 12)} ${value[12]}`;
+}
+
+function setInvalid(message) {
+  activeNumber = '';
+  digitDisplay.textContent = '—';
+  barcodeSvg.replaceChildren();
+  barcodeSvg.setAttribute('aria-label', 'Barcode is unavailable until the settings are valid');
+  statusDisplay.classList.add('invalid');
+  statusDisplay.textContent = message;
+  copyButton.disabled = true;
+  downloadButton.disabled = true;
+}
+
+function updateBarcode() {
+  const prefix = prefixInput.value.trim();
+  const itemCode = itemInput.value.trim();
+  const weight = Number(weightNumber.value);
+  if (Number.isFinite(weight) && weight > 0) {
+    const quantity = weight / selectedProduct.pieceWeight;
+    const roundedQuantity = Number(quantity.toFixed(1));
+    const unit = roundedQuantity === 1 ? selectedProduct.singular : selectedProduct.plural;
+    weightEquivalent.textContent = `≈ ${roundedQuantity} ${unit}`;
+  }
+
+  if (!/^\d{2}$/.test(prefix)) {
+    setInvalid('Enter a two-digit prefix');
     return;
   }
 
-  state.birdVel += state.gravity * (delta / 16.67);
-  state.birdY += state.birdVel * (delta / 16.67);
-
-  state.spawnTimer += delta;
-  if (state.spawnTimer > 1400) {
-    addPipe();
-    state.spawnTimer = 0;
+  if (!/^\d{5}$/.test(itemCode)) {
+    setInvalid('Enter a five-digit item code');
+    return;
   }
 
-  for (const pipe of state.pipes) {
-    pipe.x -= 3 * (delta / 16.67);
+  if (!Number.isInteger(weight) || weight < 50 || weight > 5000 || weight % 10 !== 0) {
+    setInvalid('Enter a weight from 50 to 5,000 g in 10 g steps');
+    return;
+  }
 
-    if (!pipe.scored && pipe.x + pipe.width < state.birdX) {
-      pipe.scored = true;
-      state.score += 1;
+  let encodedValue;
+  if (encodingInput.value === 'tens') {
+    encodedValue = weight / 10;
+  } else if (encodingInput.value === 'price') {
+    const pricePerKg = Number(pricePerKgInput.value);
+    if (!Number.isFinite(pricePerKg) || pricePerKg <= 0) {
+      setInvalid('Enter a price per kg');
+      return;
     }
-
-    if (hitPipe(pipe)) {
-      endGame();
-      break;
-    }
+    encodedValue = Math.round((weight / 1000) * pricePerKg * 100);
+  } else {
+    encodedValue = weight;
   }
 
-  state.pipes = state.pipes.filter((pipe) => pipe.x + pipe.width > -20);
-
-  if (state.birdY < 0 || state.birdY + state.birdSize > canvas.height - 52) {
-    endGame();
-  }
-}
-
-function drawBackground() {
-  ctx.fillStyle = '#171714';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-}
-
-function drawPipe(pipe) {
-  const topHeight = pipe.topHeight;
-  const bottomY = pipe.topHeight + pipe.gap;
-  const bottomHeight = canvas.height - 52 - bottomY;
-
-  ctx.fillStyle = 'rgba(219, 151, 57, 0.17)';
-  ctx.shadowColor = 'rgba(235, 165, 67, 0.62)';
-  ctx.shadowBlur = 18;
-
-  roundRect(pipe.x, 0, pipe.width, topHeight, 18);
-  ctx.fill();
-
-  roundRect(pipe.x, bottomY, pipe.width, bottomHeight, 18);
-  ctx.fill();
-
-  ctx.shadowBlur = 0;
-}
-
-function roundRect(x, y, w, h, r) {
-  const radius = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.lineTo(x + w - radius, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
-  ctx.lineTo(x + w, y + h - radius);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
-  ctx.lineTo(x + radius, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
-  ctx.lineTo(x, y + radius);
-  ctx.quadraticCurveTo(x, y, x + radius, y);
-  ctx.closePath();
-}
-
-function drawBird() {
-  ctx.save();
-  ctx.translate(state.birdX, state.birdY);
-
-  const grad = ctx.createRadialGradient(
-    state.birdSize * 0.28,
-    state.birdSize * 0.28,
-    1,
-    state.birdSize * 0.52,
-    state.birdSize * 0.52,
-    state.birdSize * 1.8
-  );
-  grad.addColorStop(0, 'rgba(255, 224, 163, 0.88)');
-  grad.addColorStop(0.28, 'rgba(238, 174, 81, 0.58)');
-  grad.addColorStop(0.7, 'rgba(191, 119, 37, 0.16)');
-  grad.addColorStop(1, 'rgba(191, 119, 37, 0)');
-
-  ctx.fillStyle = grad;
-  ctx.shadowColor = 'rgba(255, 190, 90, 0.92)';
-  ctx.shadowBlur = 20;
-  ctx.beginPath();
-  ctx.ellipse(
-    state.birdSize / 2,
-    state.birdSize / 2,
-    state.birdSize / 2,
-    state.birdSize / 2.1,
-    0,
-    0,
-    Math.PI * 2
-  );
-  ctx.fill();
-
-  ctx.restore();
-}
-
-function drawGround() {
-  ctx.fillStyle = 'rgba(195, 139, 57, 0.11)';
-  ctx.fillRect(0, canvas.height - 52, canvas.width, 52);
-  ctx.fillStyle = 'rgba(237, 177, 87, 0.35)';
-  ctx.fillRect(0, canvas.height - 52, canvas.width, 2);
-}
-
-function drawScore() {
-  ctx.fillStyle = '#f0b45a';
-  ctx.font = '700 24px "Courier New", monospace';
-  ctx.textAlign = 'left';
-  ctx.fillText(String(state.score), 18, 36);
-
-  ctx.font = '600 12px "Courier New", monospace';
-  ctx.textAlign = 'right';
-  ctx.fillStyle = '#a29b8d';
-  ctx.fillText('BEST ' + String(state.best), canvas.width - 18, 24);
-}
-
-function drawStart() {
-  ctx.fillStyle = '#f0b45a';
-  ctx.textAlign = 'center';
-  ctx.font = '700 28px "Courier New", monospace';
-  ctx.fillText('Tap or press space', canvas.width / 2, canvas.height / 2 - 10);
-  ctx.font = '600 16px "Courier New", monospace';
-  ctx.fillStyle = '#b7ad9a';
-  ctx.fillText('to begin', canvas.width / 2, canvas.height / 2 + 18);
-}
-
-function drawGameOver() {
-  ctx.fillStyle = 'rgba(14, 13, 11, 0.68)';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  ctx.fillStyle = '#f0b45a';
-  ctx.textAlign = 'center';
-  ctx.font = '700 32px "Courier New", monospace';
-  ctx.fillText('Game Over', canvas.width / 2, canvas.height / 2 - 10);
-
-  ctx.font = '600 18px "Courier New", monospace';
-  ctx.fillText('Score: ' + state.score, canvas.width / 2, canvas.height / 2 + 22);
-  ctx.fillText('Click to retry', canvas.width / 2, canvas.height / 2 + 52);
-}
-
-function draw() {
-  drawBackground();
-
-  for (const pipe of state.pipes) {
-    drawPipe(pipe);
+  if (!Number.isInteger(encodedValue) || encodedValue > 99999) {
+    setInvalid('Encoded value must fit in five digits');
+    return;
   }
 
-  drawGround();
-  drawBird();
-  drawScore();
+  const weightField = String(encodedValue).padStart(5, '0');
+  const firstTwelve = `${prefix}${itemCode}${weightField}`;
+  const value = `${firstTwelve}${checkDigit(firstTwelve)}`;
+  activeNumber = value;
+  drawBarcode(value);
+  digitDisplay.textContent = formatDigits(value);
+  statusDisplay.classList.remove('invalid');
+  statusDisplay.textContent = 'EAN-13 check digit verified';
+  copyButton.disabled = false;
+  downloadButton.disabled = false;
 
-  if (!state.started && !state.gameOver) {
-    drawStart();
-  }
-
-  if (state.gameOver) {
-    drawGameOver();
-  }
-
+  document.querySelectorAll('.preset').forEach((button) => {
+    const selected = Number(button.dataset.weight) === weight;
+    button.classList.toggle('active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  });
 }
 
-function tick(time) {
-  const delta = time - state.lastTime || 16.67;
-  state.lastTime = time;
-  update(delta);
-  draw();
-  requestAnimationFrame(tick);
+function updateWeight(value) {
+  weightSlider.value = value;
+  weightNumber.value = value;
+  const progress = ((Number(value) - Number(weightSlider.min)) / (Number(weightSlider.max) - Number(weightSlider.min))) * 100;
+  weightSlider.style.setProperty('--range-progress', `${progress}%`);
+  updateBarcode();
 }
 
-canvas.addEventListener('pointerdown', flap);
-window.addEventListener('keydown', (event) => {
-  if (event.code === 'Space') {
-    event.preventDefault();
-    flap();
+function showToast(message) {
+  toast.textContent = message;
+  toast.classList.add('visible');
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => toast.classList.remove('visible'), 2200);
+}
+
+weightSlider.addEventListener('input', () => updateWeight(weightSlider.value));
+weightNumber.addEventListener('input', () => {
+  if (weightNumber.value !== '') weightSlider.value = weightNumber.value;
+  updateBarcode();
+});
+
+prefixInput.addEventListener('input', updateBarcode);
+itemInput.addEventListener('input', updateBarcode);
+encodingInput.addEventListener('change', () => {
+  priceSetting.hidden = encodingInput.value !== 'price';
+  updateBarcode();
+});
+pricePerKgInput.addEventListener('input', updateBarcode);
+
+copyButton.addEventListener('click', async () => {
+  if (!activeNumber) return;
+  try {
+    await navigator.clipboard.writeText(activeNumber);
+    showToast(`Copied ${activeNumber}`);
+  } catch {
+    showToast('Clipboard unavailable. Select and copy the number above.');
   }
 });
 
-reset();
-requestAnimationFrame(tick);
+downloadButton.addEventListener('click', () => {
+  if (!activeNumber) return;
+  const source = new XMLSerializer().serializeToString(barcodeSvg);
+  const file = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${selectedProduct.id}-${weightNumber.value}g-${activeNumber}.svg`;
+  link.click();
+  URL.revokeObjectURL(url);
+  showToast('Barcode SVG saved');
+});
+
+renderProducts();
+renderPresets();
+priceSetting.hidden = encodingInput.value !== 'price';
+updateWeight(weightNumber.value);

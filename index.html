@@ -3,23 +3,107 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>yourdomain.com</title>
-    <meta name="description" content="Placeholder website for your domain." />
+    <meta name="theme-color" content="#20211f" />
+    <meta name="description" content="Create variable-weight produce EAN-13 barcodes." />
+    <title>Tools</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <main class="page">
-      <header class="hero">
-        <p class="eyebrow">toebee.xyz</p>
-        <h1>Hello!</h1>
-        <p class="tagline">...</p>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#">Tools</a>
       </header>
 
-      <section class="game-panel">
-        <canvas id="game" width="420" height="520"></canvas>
+      <section class="workspace" aria-labelledby="page-title">
+        <div class="intro">
+          <h1 id="page-title">Tools</h1>
+        </div>
+
+        <nav class="tool-tabs" role="tablist" aria-label="Tools">
+          <button id="tab-barcode" class="tool-tab active" type="button" role="tab" aria-selected="true" aria-controls="barcode-module" data-module="barcode-module">Produce barcode</button>
+          <button id="tab-qr" class="tool-tab" type="button" role="tab" aria-selected="false" aria-controls="qr-module" data-module="qr-module">QR code</button>
+        </nav>
+
+        <section id="barcode-module" class="tool-module" role="tabpanel" aria-labelledby="tab-barcode">
+          <div class="module-heading"><h2>Produce barcode</h2><p>Choose an item and weight.</p></div>
+          <div class="studio-grid">
+          <section class="controls card" aria-label="Barcode settings">
+            <div id="products" class="products" role="group" aria-label="Choose a product"></div>
+
+            <h2 id="selected-product" class="selected-product">Bananas</h2>
+
+            <div id="presets" class="presets" role="group" aria-label="Weight presets"></div>
+
+            <div class="weight-block">
+              <div class="weight-heading"><label for="weight">Weight</label><span class="weight-note">50 g – 5 kg</span></div>
+              <div class="weight-input-row">
+                <input id="weight" name="weight" type="range" min="50" max="5000" step="10" value="300" />
+                <label class="number-wrap" for="weight-number"><input id="weight-number" type="number" min="50" max="5000" step="10" value="300" inputmode="numeric" /><span>g</span></label>
+              </div>
+              <div class="range-labels"><span>50 g</span><span>5,000 g</span></div>
+              <p id="weight-equivalent" class="weight-equivalent" aria-live="polite"></p>
+            </div>
+
+            <details class="advanced">
+              <summary>Format options</summary>
+              <div class="advanced-fields">
+                <label for="prefix">Prefix <input id="prefix" inputmode="numeric" maxlength="2" value="02" autocomplete="off" /></label>
+                <label for="item-code">Item code <input id="item-code" inputmode="numeric" maxlength="5" value="61480" autocomplete="off" /></label>
+                <label class="encoding-field" for="encoding">Encoded digits
+                  <select id="encoding">
+                    <option value="grams">Weight in grams</option>
+                    <option value="tens">Weight in 10 g units</option>
+                    <option value="price">Price in pence</option>
+                  </select>
+                </label>
+                <label id="price-setting" class="price-setting" for="price-per-kg">Price per kg (£)
+                  <input id="price-per-kg" type="number" min="0.01" max="999.99" step="0.01" value="2.50" inputmode="decimal" />
+                </label>
+              </div>
+            </details>
+          </section>
+
+          <section class="preview card" aria-labelledby="preview-title">
+            <h2 id="preview-title">Your barcode</h2>
+            <div class="barcode-stage">
+              <svg id="barcode" role="img" aria-label="EAN-13 barcode for 300 grams"></svg>
+            </div>
+            <p id="barcode-digits" class="barcode-digits" aria-live="polite">0 261480 00300 7</p>
+            <div id="barcode-status" class="scan-status"></div>
+            <div class="preview-actions">
+              <button id="download" class="button secondary" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.75v9m0 0 3.4-3.4M10 11.75l-3.4-3.4M3.5 14v2.25c0 .7.55 1.25 1.25 1.25h10.5c.7 0 1.25-.55 1.25-1.25V14" /></svg>Save SVG</button>
+              <button id="copy" class="button primary" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="6.25" y="6.25" width="10" height="11" rx="1.5"/><path d="M13.75 6V4.75c0-.69-.56-1.25-1.25-1.25h-8c-.69 0-1.25.56-1.25 1.25v9c0 .69.56 1.25 1.25 1.25h2.5"/></svg><span>Copy number</span></button>
+            </div>
+          </section>
+          </div>
+        </section>
+
+        <section id="qr-module" class="tool-module" role="tabpanel" aria-labelledby="tab-qr" hidden>
+          <div class="module-heading"><h2>QR code generator</h2><p>Enter text or a link.</p></div>
+          <div class="studio-grid">
+            <section class="controls card" aria-label="QR code settings">
+              <label class="qr-label" for="qr-content">Text or URL</label>
+              <textarea id="qr-content" rows="6" spellcheck="false">https://example.com</textarea>
+              <label class="qr-download-option"><input id="qr-download-mode" type="checkbox" /> Make a link QR that downloads this QR</label>
+              <p id="qr-link-preview" class="qr-link-preview" hidden></p>
+              <p class="qr-limit"><span id="qr-length">19</span> / 106 QR bytes</p>
+            </section>
+            <section class="preview card" aria-labelledby="qr-preview-title">
+              <h2 id="qr-preview-title">Your QR code</h2>
+              <div class="qr-stage"><svg id="qr-code" role="img" aria-label="QR code preview"></svg></div>
+              <p id="qr-status" class="scan-status"></p>
+              <div class="preview-actions">
+                <button id="qr-share" class="button primary" type="button">Share image</button>
+                <button id="qr-save-png" class="button secondary" type="button">Save PNG</button>
+                <button id="qr-download" class="button secondary" type="button">Save SVG</button>
+              </div>
+            </section>
+          </div>
+        </section>
       </section>
     </main>
-
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script src="script.js"></script>
+    <script src="qr.js"></script>
   </body>
 </html>
