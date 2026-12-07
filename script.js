@@ -34,37 +34,48 @@ const products = [
   },
 ];
 
-const weightSlider = document.querySelector('#weight');
-const weightNumber = document.querySelector('#weight-number');
-const prefixInput = document.querySelector('#prefix');
-const itemInput = document.querySelector('#item-code');
-const encodingInput = document.querySelector('#encoding');
-const pricePerKgInput = document.querySelector('#price-per-kg');
-const priceSetting = document.querySelector('#price-setting');
-const productsContainer = document.querySelector('#products');
-const presetsContainer = document.querySelector('#presets');
-const selectedProductLabel = document.querySelector('#selected-product');
-const weightEquivalent = document.querySelector('#weight-equivalent');
-const barcodeSvg = document.querySelector('#barcode');
-const digitDisplay = document.querySelector('#barcode-digits');
-const statusDisplay = document.querySelector('#barcode-status');
-const copyButton = document.querySelector('#copy');
-const downloadButton = document.querySelector('#download');
-const toast = document.querySelector('#toast');
+const weightSlider = document.querySelector('#wt');
+const weightNumber = document.querySelector('#wn');
+const prefixInput = document.querySelector('#px');
+const itemInput = document.querySelector('#ic');
+const encodingInput = document.querySelector('#en');
+const pricePerKgInput = document.querySelector('#pk');
+const priceSetting = document.querySelector('#pr');
+const productsContainer = document.querySelector('#pd');
+const presetsContainer = document.querySelector('#ps');
+const selectedProductLabel = document.querySelector('#sp');
+const weightEquivalent = document.querySelector('#we');
+const barcodeSvg = document.querySelector('#bc');
+const digitDisplay = document.querySelector('#bd');
+const statusDisplay = document.querySelector('#bs');
+const copyButton = document.querySelector('#co');
+const downloadButton = document.querySelector('#dw');
+const toast = document.querySelector('#to');
 let activeNumber = '';
 let toastTimer;
 let selectedProduct = products[0];
 
-document.querySelectorAll('.tool-tab').forEach((tab) => {
+document.querySelectorAll('.tt').forEach((tab) => {
   tab.addEventListener('click', () => {
-    document.querySelectorAll('.tool-tab').forEach((otherTab) => {
+    document.querySelectorAll('.tt').forEach((otherTab) => {
       const selected = otherTab === tab;
-      otherTab.classList.toggle('active', selected);
+      otherTab.classList.toggle('ac', selected);
       otherTab.setAttribute('aria-selected', String(selected));
     });
-    document.querySelectorAll('.tool-module').forEach((module) => {
+    document.querySelectorAll('.tm').forEach((module) => {
       module.hidden = module.id !== tab.dataset.module;
     });
+    if (tab.dataset.module === 'qm' && !window.QRCodeGenerator && !window.qrModuleLoading) {
+      window.qrModuleLoading = true;
+      const script = document.createElement('script');
+      script.src = 'qr.js';
+      script.onload = () => { window.qrModuleLoading = false; };
+      script.onerror = () => {
+        window.qrModuleLoading = false;
+        document.querySelector('#qst').textContent = 'Could not load the QR generator. Try again.';
+      };
+      document.body.append(script);
+    }
   });
 });
 
@@ -73,12 +84,12 @@ function renderProducts() {
   products.forEach((product) => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'product-choice';
+    button.className = 'pc';
     button.dataset.product = product.id;
     button.setAttribute('aria-pressed', String(product.id === selectedProduct.id));
 
     const emoji = document.createElement('span');
-    emoji.className = 'product-emoji';
+    emoji.className = 'pe';
     emoji.setAttribute('aria-hidden', 'true');
     emoji.textContent = product.emoji;
     const name = document.createElement('span');
@@ -94,7 +105,7 @@ function renderPresets() {
   selectedProduct.presets.forEach(([label, weight]) => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'preset';
+    button.className = 'ps';
     button.dataset.weight = String(weight);
     button.setAttribute('aria-pressed', 'false');
     button.textContent = label;
@@ -206,7 +217,7 @@ function setInvalid(message) {
   digitDisplay.textContent = '—';
   barcodeSvg.replaceChildren();
   barcodeSvg.setAttribute('aria-label', 'Barcode is unavailable until the settings are valid');
-  statusDisplay.classList.add('invalid');
+  statusDisplay.classList.add('iv');
   statusDisplay.textContent = message;
   copyButton.disabled = true;
   downloadButton.disabled = true;
@@ -263,14 +274,14 @@ function updateBarcode() {
   activeNumber = value;
   drawBarcode(value);
   digitDisplay.textContent = formatDigits(value);
-  statusDisplay.classList.remove('invalid');
+  statusDisplay.classList.remove('iv');
   statusDisplay.textContent = 'EAN-13 check digit verified';
   copyButton.disabled = false;
   downloadButton.disabled = false;
 
-  document.querySelectorAll('.preset').forEach((button) => {
+  document.querySelectorAll('.ps').forEach((button) => {
     const selected = Number(button.dataset.weight) === weight;
-    button.classList.toggle('active', selected);
+    button.classList.toggle('ac', selected);
     button.setAttribute('aria-pressed', String(selected));
   });
 }
@@ -285,9 +296,9 @@ function updateWeight(value) {
 
 function showToast(message) {
   toast.textContent = message;
-  toast.classList.add('visible');
+  toast.classList.add('vi');
   window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => toast.classList.remove('visible'), 2200);
+  toastTimer = window.setTimeout(() => toast.classList.remove('vi'), 2200);
 }
 
 weightSlider.addEventListener('input', () => updateWeight(weightSlider.value));

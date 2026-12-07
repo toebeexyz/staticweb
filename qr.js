@@ -1,15 +1,15 @@
-const qrSvg = document.querySelector('#qr-code');
-const qrStatus = document.querySelector('#qr-status');
-const qrDownload = document.querySelector('#qr-download');
-const qrSavePng = document.querySelector('#qr-save-png');
-const qrShare = document.querySelector('#qr-share');
-const clubcardPrefix = document.querySelector('#clubcard-prefix');
-const staffCardToggle = document.querySelector('#staff-card-toggle');
-const clubcardParts = [...document.querySelectorAll('.clubcard-part')];
-const shareQrOverlay = document.querySelector('#share-qr-overlay');
-const shareLinkSvg = document.querySelector('#share-link-qr');
-const shareQrPayload = document.querySelector('#share-qr-payload');
-const closeShareQr = document.querySelector('#close-share-qr');
+const qrSvg = document.querySelector('#qc');
+const qrStatus = document.querySelector('#qst');
+const qrDownload = document.querySelector('#qd');
+const qrSavePng = document.querySelector('#qp');
+const qrShare = document.querySelector('#qs');
+const clubcardPrefix = document.querySelector('#cp');
+const staffCardToggle = document.querySelector('#st');
+const clubcardParts = [...document.querySelectorAll('.cpt')];
+const shareQrOverlay = document.querySelector('#so');
+const shareLinkSvg = document.querySelector('#slq');
+const shareQrPayload = document.querySelector('#sqp');
+const closeShareQr = document.querySelector('#cs');
 let qrPngPromise = Promise.resolve(null);
 
 const QR_DATA_CODEWORDS = [19, 34, 55, 80, 108];
@@ -224,7 +224,8 @@ function renderQr(matrix, value, targetSvg = qrSvg, showClubcardLabel = false) {
     label.setAttribute('y', 7.2);
     label.setAttribute('text-anchor', 'middle');
     label.setAttribute('fill', '#111');
-    label.setAttribute('font-family', 'Arial, sans-serif');
+    label.setAttribute('font-family', 'TESCO Modern, Arial, sans-serif');
+    label.setAttribute('font-weight', '700');
     label.setAttribute('font-size', '3.3');
     label.textContent = 'Tesco Clubcard';
     targetSvg.append(label);
@@ -255,7 +256,7 @@ function updateQr() {
     qrSvg.replaceChildren();
     qrPngPromise = Promise.resolve(null);
     qrStatus.textContent = 'Enter all three 4-digit groups';
-    qrStatus.classList.remove('invalid');
+    qrStatus.classList.remove('iv');
     qrDownload.disabled = true;
     qrSavePng.disabled = true;
     qrShare.disabled = true;
@@ -269,7 +270,7 @@ function updateQr() {
     qrSvg.replaceChildren();
     qrPngPromise = Promise.resolve(null);
     qrStatus.textContent = 'Clubcard number is too long for a QR code.';
-    qrStatus.classList.add('invalid');
+    qrStatus.classList.add('iv');
     qrDownload.disabled = true;
     qrSavePng.disabled = true;
     qrShare.disabled = true;
@@ -277,10 +278,11 @@ function updateQr() {
   }
 
   const selectedVersion = version + 1;
-  renderQr(makeQrMatrix(payloadBytes, selectedVersion), value, qrSvg, true);
-  qrPngPromise = qrSvgToPng(qrSvg).catch(() => null);
+  const matrix = makeQrMatrix(payloadBytes, selectedVersion);
+  renderQr(matrix, value, qrSvg, true);
+  qrPngPromise = qrMatrixToPng(matrix, value).catch(() => null);
   qrStatus.textContent = 'Clubcard QR ready';
-  qrStatus.classList.remove('invalid');
+  qrStatus.classList.remove('iv');
   qrDownload.disabled = false;
   qrSavePng.disabled = false;
   qrShare.disabled = false;
@@ -297,35 +299,48 @@ function saveQrSvg() {
   URL.revokeObjectURL(url);
 }
 
-async function qrSvgToPng(svg) {
-  const svgFile = new Blob([new XMLSerializer().serializeToString(svg)], {
-    type: 'image/svg+xml;charset=utf-8',
-  });
-  const svgUrl = URL.createObjectURL(svgFile);
-  try {
-    const image = new Image();
-    await new Promise((resolve, reject) => {
-      image.onload = resolve;
-      image.onerror = reject;
-      image.src = svgUrl;
-    });
+async function qrMatrixToPng(matrix, value) {
+  const scale = 16;
+  const quiet = 4;
+  const size = matrix.length;
+  const dimension = size + quiet * 2;
+  const captionTop = 10;
+  const captionBottom = 10;
+  const canvas = document.createElement('canvas');
+  canvas.width = dimension * scale;
+  canvas.height = (dimension + captionTop + captionBottom) * scale;
+  const context = canvas.getContext('2d');
 
-    const width = Number(svg.getAttribute('width'));
-    const height = Number(svg.getAttribute('height'));
-    const canvas = document.createElement('canvas');
-    const scale = 16;
-    canvas.width = width * scale;
-    canvas.height = height * scale;
-    const context = canvas.getContext('2d');
-    context.imageSmoothingEnabled = false;
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-    const png = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-    if (!png) throw new Error('PNG creation failed');
-    return png;
-  } finally {
-    URL.revokeObjectURL(svgUrl);
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  if (document.fonts?.load) {
+    try {
+      await document.fonts.load(`700 ${3.3 * scale}px "TESCO Modern"`, 'Tesco Clubcard');
+    } catch {
+      // Keep the image downloadable with the canvas fallback font if the subset fails.
+    }
   }
+
+  context.fillStyle = '#111';
+  context.textAlign = 'center';
+  context.textBaseline = 'alphabetic';
+  context.font = `700 ${3.3 * scale}px "TESCO Modern", Arial, sans-serif`;
+  context.fillText('Tesco Clubcard', canvas.width / 2, 7.2 * scale);
+
+  matrix.forEach((row, y) => {
+    row.forEach((dark, x) => {
+      if (!dark) return;
+      context.fillRect((x + quiet) * scale, (y + quiet + captionTop) * scale, scale, scale);
+    });
+  });
+
+  const formattedNumber = `${value.slice(0, 6)} ${value.slice(6, 10)} ${value.slice(10, 14)} ${value.slice(14)}`;
+  context.font = `${2.2 * scale}px monospace`;
+  context.fillText(formattedNumber, canvas.width / 2, (captionTop + dimension + 7.5) * scale);
+
+  const png = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+  if (!png) throw new Error('PNG creation failed');
+  return png;
 }
 
 async function saveQrPngFile() {
@@ -341,7 +356,7 @@ async function saveQrPngFile() {
     qrStatus.textContent = 'PNG ready to share or save';
   } catch {
     qrStatus.textContent = 'Could not create the PNG. Try saving the SVG.';
-    qrStatus.classList.add('invalid');
+    qrStatus.classList.add('iv');
   }
 }
 
@@ -357,7 +372,7 @@ function shareQrImage() {
 
   if (version === -1) {
     qrStatus.textContent = 'Could not make a sharing QR code.';
-    qrStatus.classList.add('invalid');
+    qrStatus.classList.add('iv');
     return;
   }
 
@@ -416,5 +431,5 @@ function initQrGenerator() {
   updateQr();
 }
 
-window.QRCodeGenerator = { makeQrMatrix, renderQr, svgToPng: qrSvgToPng };
+window.QRCodeGenerator = { makeQrMatrix, renderQr, renderPng: qrMatrixToPng };
 if (clubcardPrefix && staffCardToggle && clubcardParts.length === 3 && qrSvg && qrStatus && qrDownload && qrSavePng && qrShare && shareQrOverlay && shareLinkSvg && shareQrPayload && closeShareQr) initQrGenerator();
