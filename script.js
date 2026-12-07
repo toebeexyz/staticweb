@@ -18,19 +18,19 @@ const FIRST_DIGIT_PARITY = [
 const products = [
   {
     id: 'bananas', name: 'Bananas', emoji: '🍌', itemCode: '61480', defaultWeight: 300, pieceWeight: 100, singular: 'banana', plural: 'bananas',
-    presets: [['1 banana', 100], ['3 bananas', 300], ['5 bananas', 500], ['1 kg', 1000], ['2 kg', 2000]],
+    presets: [['1 banana', 100], ['2 bananas', 200], ['3 bananas', 300], ['500 g', 500], ['1 kg', 1000]],
   },
   {
     id: 'potatoes', name: 'Baking potatoes', emoji: '🥔', itemCode: '62410', defaultWeight: 500, pieceWeight: 250, singular: 'potato', plural: 'potatoes',
-    presets: [['250 g', 250], ['500 g', 500], ['1 kg', 1000], ['2 kg', 2000], ['5 kg', 5000]],
+    presets: [['1 potato', 250], ['2 potatoes', 500], ['3 potatoes', 750], ['900 g', 900], ['1 kg', 1000]],
   },
   {
-    id: 'carrots', name: 'Carrots', emoji: '🥕', itemCode: '67730', defaultWeight: 500, pieceWeight: 100, singular: 'carrot', plural: 'carrots',
-    presets: [['100 g', 100], ['250 g', 250], ['500 g', 500], ['1 kg', 1000], ['2 kg', 2000]],
+    id: 'carrots', name: 'Carrots', emoji: '🥕', itemCode: '67730', defaultWeight: 300, pieceWeight: 100, singular: 'carrot', plural: 'carrots',
+    presets: [['1 carrot', 100], ['2 carrots', 200], ['3 carrots', 300], ['500 g', 500], ['1 kg', 1000]],
   },
   {
     id: 'broccoli', name: 'Loose broccoli', emoji: '🥦', itemCode: '68280', defaultWeight: 300, pieceWeight: 300, singular: 'head of broccoli', plural: 'heads of broccoli',
-    presets: [['100 g', 100], ['250 g', 250], ['500 g', 500], ['750 g', 750], ['1 kg', 1000]],
+    presets: [['1 head', 300], ['2 heads', 600], ['3 heads', 900], ['500 g', 500], ['1 kg', 1000]],
   },
 ];
 
@@ -54,6 +54,74 @@ const toast = document.querySelector('#to');
 let activeNumber = '';
 let toastTimer;
 let selectedProduct = products[0];
+const slotName = document.querySelector('#sn');
+const slotCode = document.querySelector('#sb');
+const slotPosition = document.querySelector('#po');
+const slotNext = document.querySelector('#nx');
+const slotSvg = document.querySelector('#sv');
+const slotDigits = document.querySelector('#nu');
+const slotStatus = document.querySelector('#ss');
+const slotTable = document.querySelector('#tbd');
+const slotKey = 'toebee-scratchcard-slots-v1';
+const slots = Array.from({ length: 20 }, () => ({ name: '', code: '' }));
+let slotIndex = 0;
+try {
+  const storedSlots = JSON.parse(localStorage.getItem(slotKey) || '[]');
+  if (Array.isArray(storedSlots)) storedSlots.slice(0, 20).forEach((item, index) => {
+    if (item && typeof item.name === 'string' && typeof item.code === 'string') slots[index] = { name: item.name.slice(0, 40), code: item.code.slice(0, 13) };
+  });
+} catch {}
+
+function saveSlots() {
+  try {
+    localStorage.setItem(slotKey, JSON.stringify(slots));
+    return true;
+  } catch {
+    slotStatus.textContent = 'Could not save in this browser.';
+    return false;
+  }
+}
+
+function showSlot() {
+  const slot = slots[slotIndex];
+  slotName.value = slot.name;
+  slotCode.value = slot.code;
+  slotPosition.textContent = `Position ${slotIndex + 1} of 20`;
+  slotSvg.replaceChildren();
+  slotDigits.textContent = '';
+  if (!slot.code) {
+    slotStatus.textContent = 'Add a product name and 12- or 13-digit barcode.';
+  } else if (!/^\d{12,13}$/.test(slot.code)) {
+    slotStatus.textContent = 'Enter a 12- or 13-digit barcode.';
+  } else {
+    const value = slot.code.length === 12 ? `0${slot.code}` : slot.code;
+    drawBarcode(value, slotSvg);
+    slotDigits.textContent = formatDigits(value);
+    if (slot.code.length === 12) slotStatus.textContent = `${slot.name || 'Barcode ready'} · UPC-A shown as EAN-13`;
+    else if (checkDigit(value.slice(0, 12)) !== value[12]) slotStatus.textContent = `${slot.name || 'Barcode'} · check digit does not match`;
+    else slotStatus.textContent = slot.name || 'Barcode ready';
+  }
+  renderSlotTable();
+}
+
+function renderSlotTable() {
+  slotTable.replaceChildren();
+  for (let index = slots.length - 1; index >= 0; index -= 1) {
+    const row = document.createElement('tr');
+    for (const value of [String(index + 1), slots[index].name || '—', slots[index].code || '—']) {
+      const cell = document.createElement('td');
+      cell.textContent = value;
+      row.append(cell);
+    }
+    slotTable.append(row);
+  }
+}
+
+function updateSlot() {
+  slots[slotIndex] = { name: slotName.value.slice(0, 40), code: slotCode.value.replace(/\D/g, '').slice(0, 13) };
+  saveSlots();
+  showSlot();
+}
 
 document.querySelectorAll('.tt').forEach((tab) => {
   tab.addEventListener('click', () => {
@@ -156,7 +224,7 @@ function svgElement(name, attributes = {}) {
   return element;
 }
 
-function drawBarcode(value) {
+function drawBarcode(value, targetSvg = barcodeSvg) {
   const bits = encodeEan13(value);
   const moduleWidth = 2.5;
   const quiet = 12 * moduleWidth;
@@ -167,18 +235,18 @@ function drawBarcode(value) {
   const width = barcodeWidth + quiet * 2;
   const height = 134;
 
-  barcodeSvg.replaceChildren();
-  barcodeSvg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-  barcodeSvg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-  barcodeSvg.setAttribute('aria-label', `EAN-13 barcode ${value}`);
-  barcodeSvg.setAttribute('width', width);
-  barcodeSvg.setAttribute('height', height);
-  barcodeSvg.append(svgElement('rect', { width, height, fill: '#ffffff' }));
+  targetSvg.replaceChildren();
+  targetSvg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  targetSvg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  targetSvg.setAttribute('aria-label', `EAN-13 barcode ${value}`);
+  targetSvg.setAttribute('width', width);
+  targetSvg.setAttribute('height', height);
+  targetSvg.append(svgElement('rect', { width, height, fill: '#ffffff' }));
 
   for (let index = 0; index < bits.length; index += 1) {
     if (bits[index] !== '1') continue;
     const isGuard = index < 3 || (index >= 45 && index < 50) || index >= 92;
-    barcodeSvg.append(svgElement('rect', {
+    targetSvg.append(svgElement('rect', {
       x: quiet + index * moduleWidth,
       y: barTop,
       width: moduleWidth,
@@ -204,7 +272,7 @@ function drawBarcode(value) {
       'letter-spacing': 1.1,
     });
     text.textContent = label.text;
-    barcodeSvg.append(text);
+    targetSvg.append(text);
   }
 }
 
@@ -244,8 +312,8 @@ function updateBarcode() {
     return;
   }
 
-  if (!Number.isInteger(weight) || weight < 50 || weight > 5000 || weight % 10 !== 0) {
-    setInvalid('Enter a weight from 50 to 5,000 g in 10 g steps');
+  if (!Number.isInteger(weight) || weight < 50 || weight > 1000 || weight % 10 !== 0) {
+    setInvalid('Enter a weight from 50 to 1,000 g in 10 g steps');
     return;
   }
 
@@ -315,6 +383,13 @@ encodingInput.addEventListener('change', () => {
 });
 pricePerKgInput.addEventListener('input', updateBarcode);
 
+slotName.addEventListener('input', updateSlot);
+slotCode.addEventListener('input', updateSlot);
+slotNext.addEventListener('click', () => {
+  slotIndex = (slotIndex + 1) % slots.length;
+  showSlot();
+});
+
 copyButton.addEventListener('click', async () => {
   if (!activeNumber) return;
   try {
@@ -340,5 +415,8 @@ downloadButton.addEventListener('click', () => {
 
 renderProducts();
 renderPresets();
+showSlot();
 priceSetting.hidden = encodingInput.value !== 'price';
 updateWeight(weightNumber.value);
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
