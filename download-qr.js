@@ -26,6 +26,8 @@ function prepareDownloadQr() {
   }
 
   const matrix = window.QRCodeGenerator.makeQrMatrix(bytes, capacityIndex + 1);
+  // Use the same captioned SVG as the live Clubcard preview so the saved PNG
+  // contains the title and grouped number as well as the scannable QR modules.
   window.QRCodeGenerator.renderQr(matrix, downloadText, downloadSvg, true);
   downloadMessage.textContent = 'Ready';
 }

@@ -226,7 +226,7 @@ function renderQr(matrix, value, targetSvg = qrSvg, showClubcardLabel = false) {
     label.setAttribute('fill', '#111');
     label.setAttribute('font-family', 'Arial, sans-serif');
     label.setAttribute('font-size', '3.3');
-    label.textContent = '(Clubcard)';
+    label.textContent = 'Tesco Clubcard';
     targetSvg.append(label);
 
     const number = document.createElementNS(svgNs, 'text');
@@ -350,7 +350,7 @@ function shareQrImage() {
   if (!value) return;
 
   const downloadUrl = new URL('https://toebee.xyz/download.html');
-  downloadUrl.hash = value;
+  downloadUrl.searchParams.set('text', value);
   const payload = downloadUrl.href;
   const payloadBytes = [...new TextEncoder().encode(payload)];
   const version = QR_DATA_CODEWORDS.findIndex((capacity) => payloadBytes.length <= capacity - 2);
