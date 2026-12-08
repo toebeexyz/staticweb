@@ -66,6 +66,18 @@ const lockAudio = document.querySelector('#la');
 const trolleyWarning = document.querySelector('#tw');
 const trolleyCountdown = document.querySelector('#tct');
 const trolleyCancel = document.querySelector('#tca');
+const contactQrOverlay = document.querySelector('#cmo');
+const contactQrClose = document.querySelector('#ccl');
+const contactQrSvg = document.querySelector('#cqr');
+const contactQrName = document.querySelector('#cnm');
+const contactQrNumber = document.querySelector('#cno');
+const contactStatus = document.querySelector('#cst');
+const linkQrOverlay = document.querySelector('#qmo');
+const linkQrClose = document.querySelector('#qcl');
+const linkQrSvg = document.querySelector('#qmr');
+const linkQrTitle = document.querySelector('#qmt');
+const linkQrLabel = document.querySelector('#qml');
+let qrGeneratorPromise;
 let activeNumber = '';
 let activeEanNumber = '';
 let activeEanSvg;
@@ -140,6 +152,19 @@ function updateSlot() {
   showSlot();
 }
 
+function loadQrGenerator() {
+  if (window.QRCodeGenerator) return Promise.resolve();
+  if (qrGeneratorPromise) return qrGeneratorPromise;
+  qrGeneratorPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'qr.js';
+    script.onload = resolve;
+    script.onerror = () => reject(new Error('Could not load QR generator'));
+    document.body.append(script);
+  }).finally(() => { qrGeneratorPromise = undefined; });
+  return qrGeneratorPromise;
+}
+
 document.querySelectorAll('.tt').forEach((tab) => {
   tab.addEventListener('click', () => {
     document.querySelectorAll('.tt').forEach((otherTab) => {
@@ -151,21 +176,15 @@ document.querySelectorAll('.tt').forEach((tab) => {
       module.hidden = module.id !== tab.dataset.module;
     });
     if (tab.dataset.module === 'eg' && window.QRCodeGenerator) updateEanBarcode();
-    if (['qm', 'eg'].includes(tab.dataset.module) && !window.QRCodeGenerator && !window.qrModuleLoading) {
-      window.qrModuleLoading = true;
-      const script = document.createElement('script');
-      script.src = 'qr.js';
-      script.onload = () => {
-        window.qrModuleLoading = false;
+    if (['qm', 'eg', 'cn'].includes(tab.dataset.module)) {
+      loadQrGenerator().then(() => {
         if (tab.dataset.module === 'eg') updateEanBarcode();
-      };
-      script.onerror = () => {
-        window.qrModuleLoading = false;
+      }).catch(() => {
         document.querySelector('#qst').textContent = 'Could not load the QR generator. Try again.';
         eanStatus.textContent = 'Could not load the QR generator. Try again.';
         eanStatus.classList.add('iv');
-      };
-      document.body.append(script);
+        contactStatus.textContent = 'Could not load QR codes. Try again.';
+      });
     }
   });
 });
@@ -265,6 +284,103 @@ function updateEanBarcode() {
   activeEanNumber = value;
   eanCopyButton.disabled = false;
   eanSaveButton.disabled = false;
+}
+
+const contactCards = {
+  support: { name: 'Tesco Support', number: '0800 323 4040', international: '+448003234040' },
+  instore: { name: 'In-store Support', number: '0800 505 555', international: '+44800505555' },
+  clubcard: { name: 'Clubcard Support', number: '0800 591 688', international: '+44800591688' },
+  mobile: { name: 'Tesco Mobile', number: '0345 301 4455', international: '+443453014455' },
+};
+const contactHours = {
+  support: { weekday: [420, 1380], saturday: null, sunday: [480, 1320] },
+  instore: { weekday: [480, 1200], saturday: [480, 1200], sunday: [540, 1080] },
+  clubcard: { weekday: [480, 1200], saturday: [540, 1080], sunday: false },
+  mobile: null,
+};
+
+function updateContactHours() {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/London', weekday: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  const day = values.weekday.toLowerCase();
+  const minute = Number(values.hour) * 60 + Number(values.minute);
+  document.querySelectorAll('.os[data-line]').forEach((line) => {
+    const schedule = contactHours[line.dataset.line];
+    const key = day === 'saturday' ? 'saturday' : day === 'sunday' ? 'sunday' : 'weekday';
+    const hours = schedule?.[key];
+    let state;
+    let label;
+    if (!schedule || hours === null || hours === undefined) {
+      state = 'unknown';
+      label = 'Hours not listed';
+    } else if (hours === false) {
+      state = 'closed';
+      label = 'Closed now';
+    } else if (minute >= hours[0] && minute < hours[1]) {
+      state = 'open';
+      label = 'Open now';
+    } else {
+      state = 'closed';
+      label = 'Closed now';
+    }
+    line.classList.remove('open', 'closed', 'unknown');
+    line.classList.add(state);
+    line.querySelector('.ot').textContent = label;
+  });
+}
+
+let contactReturnFocus;
+
+async function showContactQr(key, button) {
+  const contact = contactCards[key];
+  if (!contact) return;
+  contactReturnFocus = button;
+  contactStatus.textContent = 'Preparing contact QR…';
+  try {
+    await loadQrGenerator();
+    const payload = [
+      'BEGIN:VCARD', 'VERSION:3.0', `FN:${contact.name}`,
+      `TEL;TYPE=WORK,VOICE:${contact.international}`, 'END:VCARD',
+    ].join('\r\n');
+    const matrix = window.QRCodeGenerator.makeQrMatrix([...new TextEncoder().encode(payload)], 5);
+    window.QRCodeGenerator.renderQr(matrix, payload, contactQrSvg);
+    contactQrName.textContent = contact.name;
+    contactQrNumber.textContent = contact.number;
+    contactStatus.textContent = 'Scan this code with the phone you want to save the contact on.';
+    contactQrOverlay.hidden = false;
+    contactQrClose.focus();
+  } catch {
+    contactStatus.textContent = 'Could not create the contact QR. Try again.';
+  }
+}
+
+function closeContactQr() {
+  contactQrOverlay.hidden = true;
+  contactReturnFocus?.focus();
+}
+
+let linkQrReturnFocus;
+async function showLinkQr(button) {
+  const url = button.dataset.url;
+  if (!url) return;
+  linkQrReturnFocus = button;
+  linkQrTitle.textContent = button.dataset.title || 'Open link';
+  linkQrLabel.textContent = url;
+  try {
+    await loadQrGenerator();
+    const matrix = window.QRCodeGenerator.makeQrMatrix([...new TextEncoder().encode(url)], 5);
+    window.QRCodeGenerator.renderQr(matrix, url, linkQrSvg);
+    linkQrOverlay.hidden = false;
+    linkQrClose.focus();
+  } catch {
+    linkQrLabel.textContent = 'Could not create the QR code. Try again.';
+  }
+}
+function closeLinkQr() {
+  linkQrOverlay.hidden = true;
+  linkQrReturnFocus?.focus();
 }
 
 function encodeEan13(value) {
@@ -489,6 +605,23 @@ eanSaveButton.addEventListener('click', () => {
   showToast('Barcode SVG saved');
 });
 
+document.querySelectorAll('.cq').forEach((button) => {
+  if (button.dataset.card) button.addEventListener('click', () => showContactQr(button.dataset.card, button));
+  if (button.dataset.url) button.addEventListener('click', () => showLinkQr(button));
+});
+contactQrClose.addEventListener('click', closeContactQr);
+linkQrClose.addEventListener('click', closeLinkQr);
+contactQrOverlay.addEventListener('click', (event) => {
+  if (event.target === contactQrOverlay) closeContactQr();
+});
+linkQrOverlay.addEventListener('click', (event) => {
+  if (event.target === linkQrOverlay) closeLinkQr();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !contactQrOverlay.hidden) closeContactQr();
+  if (event.key === 'Escape' && !linkQrOverlay.hidden) closeLinkQr();
+});
+
 async function playTrolleySound(audio, label) {
   unlockAudio.pause();
   lockAudio.pause();
@@ -641,6 +774,11 @@ downloadButton.addEventListener('click', () => {
 renderProducts();
 renderPresets();
 showSlot();
+updateContactHours();
+window.setInterval(updateContactHours, 60000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) updateContactHours();
+});
 pricePerKgInput.value = selectedProduct.pricePerKg;
 updateWeight(weightNumber.value);
 

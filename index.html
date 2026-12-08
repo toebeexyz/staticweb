@@ -36,6 +36,9 @@
           <button id="tm" class="tt" type="button" role="tab" aria-selected="false" aria-controls="au" data-module="au">
             Trolley Unlocker
           </button>
+          <button id="tn" class="tt" type="button" role="tab" aria-selected="false" aria-controls="cn" data-module="cn">
+            Useful Numbers
+          </button>
         </nav>
         <section id="bm" class="tm" role="tabpanel" aria-labelledby="tb">
           <div class="mh">
@@ -307,7 +310,7 @@
                 Trolley Unlocker
               </h2>
               <p>
-                Use the sound controls as needed.
+                Unlock trolley wheels using just your phone, magic!
               </p>
             </div>
             <section class="ct cd au">
@@ -335,6 +338,51 @@
               <p class="aw">Credit for the CartKeeper unlock tools goes to: Joseph Gabay and his <a href="https://www.youtube.com/watch?v=fBICDODmCPI">DEFCON 29 talk.</a></p>
             </section>
           </section>
+          <section id="cn" class="tm" role="tabpanel" aria-labelledby="tn" hidden>
+            <div class="mh">
+              <h2>Useful numbers</h2>
+              <p>Tap a number to call, or show its QR code to add it to contacts.</p>
+            </div>
+            <div class="nc">
+              <article class="cd cc" data-contact="support">
+                <h3>Tesco Support</h3>
+                <a class="phone" href="tel:+448003234040">0800 323 4040</a>
+                <p class="section-note">F&amp;F online: option 3<br>Marketplace: option 4</p>
+                <p class="hours">Weekdays 7am–11pm · Saturday hours not listed · Sunday 8am–10pm</p>
+                <p class="os unknown" data-line="support"><span class="od"></span><span class="ot">Checking hours…</span></p>
+                <button class="bt pi cq" type="button" data-card="support">Show contact QR</button>
+              </article>
+              <article class="cd cc" data-contact="instore">
+                <h3>In-store Support</h3>
+                <a class="phone" href="tel:+44800505555">0800 505 555</a>
+                <p class="section-note">Purchase problems and returns</p>
+                <p class="hours">Mon–Sat 8am–8pm · Sun 9am–6pm</p>
+                <p class="os unknown" data-line="instore"><span class="od"></span><span class="ot">Checking hours…</span></p>
+                <button class="bt pi cq" type="button" data-card="instore">Show contact QR</button>
+              </article>
+              <article class="cd cc" data-contact="clubcard">
+                <h3>Clubcard Support</h3>
+                <a class="phone" href="tel:+44800591688">0800 591 688</a>
+                <p class="section-note">Clubcard and voucher help</p>
+                <p class="hours">Weekdays 8am–8pm · Saturday 9am–6pm · Sunday closed</p>
+                <p class="os unknown" data-line="clubcard"><span class="od"></span><span class="ot">Checking hours…</span></p>
+                <button class="bt pi cq" type="button" data-card="clubcard">Show contact QR</button>
+              </article>
+              <article class="cd cc" data-contact="mobile">
+                <h3>Tesco Mobile</h3>
+                <a class="phone" href="tel:+443453014455">0345 301 4455</a>
+                <p class="section-note">Mobile accounts and service</p>
+                <p class="hours">Opening hours not listed</p>
+                <p class="os unknown" data-line="mobile"><span class="od"></span><span class="ot">Hours not listed</span></p>
+                <button class="bt pi cq" type="button" data-card="mobile">Show contact QR</button>
+              </article>
+              <article class="cd cc" data-contact="giftbalance">
+                <h3>Tesco Gift Card Balance</h3>
+                <p class="section-note">Scan to check your balance</p>
+                <button class="bt pi cq" type="button" data-url="https://www.tesco.com/gift-card-balance" data-title="Gift card balance checker">Show balance checker QR</button>
+              </article>
+            </div>
+          </section>
           <div id="so" class="so" hidden>
             <section class="sd" role="dialog" aria-modal="true" aria-labelledby="sqt">
               <button id="cs" class="sc" type="button" aria-label="Close">
@@ -352,6 +400,25 @@
               </div>
               <p id="sqp" class="sqp" aria-live="polite">
               </p>
+            </section>
+          </div>
+          <div id="cmo" class="so" hidden>
+            <section class="sd" role="dialog" aria-modal="true" aria-labelledby="ctn">
+              <button id="ccl" class="sc" type="button" aria-label="Close">×</button>
+              <h2 id="ctn">Add to contacts</h2>
+              <p id="cst">Scan this code with the phone you want to save the contact on.</p>
+              <div class="qs sls"><svg id="cqr" role="img" aria-label="Contact QR code"></svg></div>
+              <p id="cnm" class="dct"></p>
+              <p id="cno" class="dct"></p>
+            </section>
+          </div>
+          <div id="qmo" class="so" hidden>
+            <section class="sd" role="dialog" aria-modal="true" aria-labelledby="qmt">
+              <button id="qcl" class="sc" type="button" aria-label="Close">×</button>
+              <h2 id="qmt">Open link</h2>
+              <p>Scan this code with your phone camera.</p>
+              <div class="qs sls"><svg id="qmr" role="img" aria-label="QR code link"></svg></div>
+              <p id="qml" class="dct"></p>
             </section>
           </div>
         <footer class="ft">
