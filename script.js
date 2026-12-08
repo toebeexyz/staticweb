@@ -47,6 +47,14 @@ const presetsContainer = document.querySelector('#ps');
 const selectedProductLabel = document.querySelector('#sp');
 const weightEquivalent = document.querySelector('#we');
 const barcodeSvg = document.querySelector('#bc');
+const eanInput = document.querySelector('#ei');
+const eanFormat = document.querySelector('#ef');
+const eanSvg = document.querySelector('#es');
+const qrCodeSvg = document.querySelector('#eq');
+const eanDisplay = document.querySelector('#ev');
+const eanStatus = document.querySelector('#et');
+const eanCopyButton = document.querySelector('#ec');
+const eanSaveButton = document.querySelector('#ed');
 const digitDisplay = document.querySelector('#bd');
 const statusDisplay = document.querySelector('#bs');
 const copyButton = document.querySelector('#co');
@@ -59,6 +67,8 @@ const trolleyWarning = document.querySelector('#tw');
 const trolleyCountdown = document.querySelector('#tct');
 const trolleyCancel = document.querySelector('#tca');
 let activeNumber = '';
+let activeEanNumber = '';
+let activeEanSvg;
 let toastTimer;
 let selectedProduct = products[0];
 const slotName = document.querySelector('#sn');
@@ -140,14 +150,20 @@ document.querySelectorAll('.tt').forEach((tab) => {
     document.querySelectorAll('.tm').forEach((module) => {
       module.hidden = module.id !== tab.dataset.module;
     });
-    if (tab.dataset.module === 'qm' && !window.QRCodeGenerator && !window.qrModuleLoading) {
+    if (tab.dataset.module === 'eg' && window.QRCodeGenerator) updateEanBarcode();
+    if (['qm', 'eg'].includes(tab.dataset.module) && !window.QRCodeGenerator && !window.qrModuleLoading) {
       window.qrModuleLoading = true;
       const script = document.createElement('script');
       script.src = 'qr.js';
-      script.onload = () => { window.qrModuleLoading = false; };
+      script.onload = () => {
+        window.qrModuleLoading = false;
+        if (tab.dataset.module === 'eg') updateEanBarcode();
+      };
       script.onerror = () => {
         window.qrModuleLoading = false;
         document.querySelector('#qst').textContent = 'Could not load the QR generator. Try again.';
+        eanStatus.textContent = 'Could not load the QR generator. Try again.';
+        eanStatus.classList.add('iv');
       };
       document.body.append(script);
     }
@@ -204,6 +220,51 @@ function checkDigit(firstTwelve) {
     return sum + Number(digit) * (index % 2 === 0 ? 1 : 3);
   }, 0);
   return String((10 - (total % 10)) % 10);
+}
+
+function updateEanBarcode() {
+  const value = eanInput.value.trim();
+  const isQr = eanFormat.value === 'qr';
+  eanSvg.hidden = isQr;
+  qrCodeSvg.hidden = !isQr;
+  activeEanNumber = '';
+  activeEanSvg = undefined;
+  eanDisplay.textContent = value;
+  eanSvg.replaceChildren();
+  qrCodeSvg.replaceChildren();
+  eanCopyButton.disabled = true;
+  eanSaveButton.disabled = true;
+  eanStatus.classList.remove('iv');
+
+  if (!/^\d{13}$/.test(value)) {
+    eanStatus.textContent = 'Enter a 13-digit EAN-13 number.';
+    return;
+  }
+  if (checkDigit(value.slice(0, 12)) !== value[12]) {
+    eanStatus.textContent = 'The final digit does not match the EAN-13 check digit.';
+    eanStatus.classList.add('iv');
+    return;
+  }
+
+  if (isQr) {
+    if (!window.QRCodeGenerator) {
+      eanStatus.textContent = 'Loading QR generator…';
+      return;
+    }
+    const bytes = [...new TextEncoder().encode(value)];
+    const matrix = window.QRCodeGenerator.makeQrMatrix(bytes, 1);
+    window.QRCodeGenerator.renderQr(matrix, value, qrCodeSvg);
+    activeEanSvg = qrCodeSvg;
+    eanStatus.textContent = '2D QR code ready.';
+  } else {
+    drawBarcode(value, eanSvg);
+    activeEanSvg = eanSvg;
+    eanStatus.textContent = '1D EAN-13 barcode ready.';
+  }
+
+  activeEanNumber = value;
+  eanCopyButton.disabled = false;
+  eanSaveButton.disabled = false;
 }
 
 function encodeEan13(value) {
@@ -402,6 +463,31 @@ pricePerKgInput.addEventListener('input', () => {
   updatePriceTotal();
   updateBarcode();
 });
+eanInput.addEventListener('input', updateEanBarcode);
+eanFormat.addEventListener('change', updateEanBarcode);
+
+eanCopyButton.addEventListener('click', async () => {
+  if (!activeEanNumber) return;
+  try {
+    await navigator.clipboard.writeText(activeEanNumber);
+    showToast(`Copied ${activeEanNumber}`);
+  } catch {
+    showToast('Clipboard unavailable. Select and copy the number above.');
+  }
+});
+
+eanSaveButton.addEventListener('click', () => {
+  if (!activeEanNumber || !activeEanSvg) return;
+  const source = new XMLSerializer().serializeToString(activeEanSvg);
+  const file = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${eanFormat.value}-${activeEanNumber}.svg`;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast('Barcode SVG saved');
+});
 
 async function playTrolleySound(audio, label) {
   unlockAudio.pause();
@@ -410,6 +496,7 @@ async function playTrolleySound(audio, label) {
   lockAudio.currentTime = 0;
   try {
     await audio.play();
+    trolleyCountdown.textContent = 'Transmitting…';
     trolleyStatus.textContent = `${label} Transmitting...`;
     return true;
   } catch {
@@ -438,15 +525,10 @@ function cancelTrolleyCountdown() {
   finishTrolleyPlayback('Audio cancelled');
 }
 
-function startTrolleyCountdown(audio, label, button) {
-  window.clearInterval(trolleyCountdownTimer);
-  queuedTrolleySound = { audio, label };
-  trolleyReturnFocus = button;
+function beginTrolleyCountdown(sound) {
+  if (queuedTrolleySound !== sound) return;
   let seconds = 2;
   trolleyCountdown.textContent = seconds;
-  trolleyCancel.textContent = 'Cancel';
-  trolleyWarning.hidden = false;
-  trolleyCancel.focus();
   trolleyCountdownTimer = window.setInterval(() => {
     seconds -= 1;
     if (seconds > 0) {
@@ -459,13 +541,45 @@ function startTrolleyCountdown(audio, label, button) {
     queuedTrolleySound = undefined;
     if (sound) {
       trolleyIsPlaying = true;
-      trolleyCountdown.textContent = 'Transmitting…';
       trolleyCancel.textContent = 'Stop audio';
       playTrolleySound(sound.audio, sound.label).then((played) => {
         if (!played) finishTrolleyPlayback();
       });
     }
   }, 1000);
+}
+
+function startTrolleyCountdown(audio, label, button) {
+  window.clearInterval(trolleyCountdownTimer);
+  unlockAudio.pause();
+  lockAudio.pause();
+  audio.currentTime = 0;
+  audio.preload = 'auto';
+  const sound = { audio, label };
+  queuedTrolleySound = sound;
+  trolleyReturnFocus = button;
+  trolleyCountdown.textContent = 'Loading';
+  trolleyCancel.textContent = 'Cancel';
+  trolleyWarning.hidden = false;
+  trolleyCancel.focus();
+
+  const ready = () => {
+    audio.removeEventListener('error', failed);
+    beginTrolleyCountdown(sound);
+  };
+  const failed = () => {
+    if (queuedTrolleySound !== sound) return;
+    queuedTrolleySound = undefined;
+    trolleyStatus.textContent = `Could not load ${label.toLowerCase()} sound. Check the WAV file.`;
+    finishTrolleyPlayback();
+  };
+
+  if (audio.readyState >= HTMLMediaElement.HAVE_ENOUGH_DATA) ready();
+  else {
+    audio.addEventListener('canplaythrough', ready, { once: true });
+    audio.addEventListener('error', failed, { once: true });
+    audio.load();
+  }
 }
 
 function stopTrolleyPlayback() {

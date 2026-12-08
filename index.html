@@ -24,6 +24,9 @@
           <button id="tb" class="tt ac" type="button" role="tab" aria-selected="true" aria-controls="bm" data-module="bm">
             Produce Barcodes
           </button>
+          <button id="te" class="tt" type="button" role="tab" aria-selected="false" aria-controls="eg" data-module="eg">
+            EAN Generator
+          </button>
           <button id="tq" class="tt" type="button" role="tab" aria-selected="false" aria-controls="qm" data-module="qm">
             Clubcard Generator
           </button>
@@ -147,6 +150,42 @@
                       Copy number
                     </span>
                   </button>
+                </div>
+              </section>
+            </div>
+          </section>
+          <section id="eg" class="tm" role="tabpanel" aria-labelledby="te" hidden>
+            <div class="mh">
+              <h2>EAN barcode generator</h2>
+              <p>Enter a 13-digit EAN-13 number and choose a 1D or 2D barcode.</p>
+            </div>
+            <div class="sg">
+              <section class="ct cd" aria-label="EAN barcode settings">
+                <div class="af">
+                  <label for="ei">
+                    EAN-13 number
+                    <input id="ei" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="13" autocomplete="off">
+                  </label>
+                  <label for="ef">
+                    Barcode format
+                    <select id="ef">
+                      <option value="ean13">1D EAN-13</option>
+                      <option value="qr">2D QR code</option>
+                    </select>
+                  </label>
+                </div>
+                <p id="et" class="ss" role="status" aria-live="polite">Enter a 13-digit EAN-13 number.</p>
+              </section>
+              <section class="pv cd" aria-labelledby="eh">
+                <h2 id="eh">Barcode preview</h2>
+                <div class="bs">
+                  <svg id="es" role="img" aria-label="EAN-13 barcode preview" hidden></svg>
+                  <svg id="eq" role="img" aria-label="QR code preview" hidden></svg>
+                </div>
+                <p id="ev" class="bd"></p>
+                <div class="pa">
+                  <button id="ec" class="bt pi" type="button" disabled>Copy number</button>
+                  <button id="ed" class="bt se" type="button" disabled>Save SVG</button>
                 </div>
               </section>
             </div>
@@ -293,6 +332,7 @@
               </audio>
               <audio id="la" preload="none" src="assets/GateKeeperCartKeyLock78.wav">
               </audio>
+              <p class="aw">Credit for the CartKeeper unlock tools goes to: Joseph Gabay and his <a href="https://www.youtube.com/watch?v=fBICDODmCPI">DEFCON 29 talk.</a></p>
             </section>
           </section>
           <div id="so" class="so" hidden>
@@ -314,6 +354,13 @@
               </p>
             </section>
           </div>
+        <footer class="ft">
+          
+          
+          <p>Price per kilo up to date as of 08/12/2026</p>
+          <p>Use at your own risk. Check the output before scanning. If you do something daft with it, that’s on you.</p><br>
+          <p style="font-weight: bold;">Made by Tobi, out of spite. (2026-2027)</p>
+        </footer>
         </section>
       </main>
           <div id="tw" class="tw" role="alertdialog" aria-modal="true" aria-labelledby="twx" aria-describedby="twn" hidden>
