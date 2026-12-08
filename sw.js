@@ -1,4 +1,4 @@
-const CACHE = 'toebee-tools-v19';
+const CACHE = 'toebee-tools-v20';
 const FILES = [
   '/',
   '/index.html',
